@@ -80,13 +80,14 @@
       ]
     }
   ],
-  "format": "rap",
-  "bpm": 82,
+  "format": "song",
+  "bpm": 90,
   "beat": "trap",
   "adlibs": true,
   "voice": {
     "speaker": "四国めたん/セクシー",
     "pitch": -0.02,
     "intonation": 1.25
-  }
+  },
+  "hook": "青い空なのに 夕焼け{レッド}"
 }

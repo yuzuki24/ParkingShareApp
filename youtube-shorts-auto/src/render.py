@@ -89,13 +89,24 @@ def tokens(text: str) -> list[str]:
             out[-1] += s
         else:
             out.append(s)
-    # 解析で全角化などされた文字を元の表記に戻す(長さが一致する場合のみ)
-    if sum(map(len, out)) == len(text):
+    # 解析で全角化などされた文字を元の表記に戻す(空白は解析で消えるので読み飛ばしつつ対応付け)
+    if sum(len(t.replace(" ", "").replace("\u3000", "")) for t in out) == len(text.replace(" ", "").replace("\u3000", "")):
         res, i = [], 0
-        for s in out:
-            res.append(text[i:i + len(s)])
-            i += len(s)
-        return res
+        for tok in out:
+            n = len(tok.replace(" ", "").replace("\u3000", ""))
+            j = i
+            while j < len(text) and text[j] in " \u3000":
+                j += 1
+            k, c = j, 0
+            while k < len(text) and c < n:
+                if text[k] not in " \u3000":
+                    c += 1
+                k += 1
+            res.append(text[i:k])
+            i = k
+        if i < len(text):
+            res[-1] += text[i:]
+        return [r for r in res if r]
     return out or [text]
 
 
@@ -109,7 +120,7 @@ def balanced_wrap(text: str, width: int) -> list[str]:
     for rows in range(2, 5):
         for cuts in itertools.combinations(range(1, len(toks)), rows - 1):
             idx = (0, *cuts, len(toks))
-            lines = ["".join(toks[a:b]) for a, b in zip(idx, idx[1:])]
+            lines = ["".join(toks[a:b]).strip() for a, b in zip(idx, idx[1:])]
             lens = [len(l) for l in lines]
             if max(lens) > width + 1:
                 continue
@@ -442,8 +453,10 @@ def render_scene(ep, sc, idx, total, theme, td: Path, used: set, credits: list) 
 def render(ep_path: Path, out_dir: Path) -> Path:
     ep = json.loads(ep_path.read_text(encoding="utf-8"))
     out_dir.mkdir(parents=True, exist_ok=True)
-    if ep.get("format") == "rap":
+    if ep.get("format") in ("rap", "song"):
         import rap
+        if ep["format"] == "song":
+            return rap.render_song(ep, ep_path, out_dir)
         return rap.render_rap(ep, ep_path, out_dir)
     theme = THEMES[int(ep.get("id", 0)) % len(THEMES)]
     out_dir.mkdir(parents=True, exist_ok=True)

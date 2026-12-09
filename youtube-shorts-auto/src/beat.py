@@ -116,7 +116,25 @@ def bell(midi: int, n: int):
     return x * env(n, 0.35, 0.003) * 0.10
 
 
-def make_trap(bpm: float, bars: int, style: int = 0) -> np.ndarray:
+def riser(n: int):
+    """ブレイクでせり上がるノイズ(サビ前の盛り上げ)。"""
+    rng = np.random.default_rng(5)
+    x = rng.normal(0, 1, n)
+    t = np.linspace(0, 1, n)
+    k = np.maximum(2, (60 * (1 - t) ** 2).astype(int))   # だんだん明るく
+    y = np.empty(n)
+    acc = 0.0
+    for i in range(n):  # 簡易ローパスの係数を時間で変える
+        a = 1.0 / k[i]
+        acc += a * (x[i] - acc)
+        y[i] = x[i] - acc
+    return y * t ** 2 * 0.35
+
+
+def make_trap(bpm: float, bars: int, style: int = 0, sections: list[str] | None = None) -> np.ndarray:
+    """sections[b] で小節ごとの展開を指定:
+    hook_a(ドラム薄め) / hook(フル+オープンハット) / verse / prehook(後半ドラム停止+ライザー) / end"""
+    sections = sections or ["verse"] * bars
     beat = 60.0 / bpm
     bar = beat * 4
     buf = np.zeros(int((bars * bar + 1.5) * SR))
@@ -128,23 +146,38 @@ def make_trap(bpm: float, bars: int, style: int = 0) -> np.ndarray:
         root, chord = prog[b % 4]
         nxt = prog[(b + 1) % 4][0]
         last = b == bars - 1
-        add(buf, pad_chord(chord, int(bar * SR)), t0, 0.7)
+        sec = sections[b] if b < len(sections) else "verse"
+        add(buf, pad_chord(chord, int(bar * SR)), t0, 0.9 if sec.startswith("hook") else 0.7)
         # ベル: コードトーンを8分で上下するアルペジオ
         arp = chord + [chord[1] + 12, chord[2], chord[1], chord[0] + 12, chord[1]]
         for i in range(8):
             add(buf, bell(arp[i % len(arp)] + 12, int(beat * 0.9 * SR)), t0 + i * beat / 2)
-        if last:
+        if last and sec == "end":
             add(buf, K, t0, 1.0)
             add(buf, bass808(root - 24, int(bar * SR)), t0)
             continue
+        cut = 2 * beat if sec == "prehook" else 9e9          # この時刻以降ドラムを止める
+        if sec == "prehook":
+            add(buf, riser(int(2 * beat * SR)), t0 + 2 * beat)
+        if sec == "hook_a":   # 歌い出し: キックと808を抜いて軽く
+            for c in (1, 3):
+                add(buf, C, t0 + c * beat, 0.8)
+            for i in range(8):
+                add(buf, hat(), t0 + i * beat / 2, 0.7)
+            continue
         kicks = [0, 0.75, 2.5] if b % 2 == 0 else [0, 1.75, 2.25, 3.5]
+        kicks = [k for k in kicks if k * beat < cut]
         for i, k in enumerate(kicks):
             add(buf, K, t0 + k * beat, 0.9)
             end = kicks[i + 1] if i + 1 < len(kicks) else 4
             glide = nxt - 24 + 12 if (b % 4 == 3 and i == len(kicks) - 1) else None
             add(buf, bass808(root - 24, int((end - k) * beat * SR), glide), t0 + k * beat)
         for c in (1, 3):
-            add(buf, C, t0 + c * beat, 0.8)
+            if c * beat < cut:
+                add(buf, C, t0 + c * beat, 0.8 if sec != "hook" else 0.95)
+        if sec == "hook":   # サビ: 裏拍にオープンハットで華やかに
+            for i in range(4):
+                add(buf, hat(open_=True), t0 + (i + 0.5) * beat, 0.5)
         # ハイハット: 16分 + 小節によって3連/32分のロール
         pos = [i * s16 for i in range(16)]
         if b % 2 == 1:
@@ -153,14 +186,16 @@ def make_trap(bpm: float, bars: int, style: int = 0) -> np.ndarray:
             pos = [p for p in pos if p < 2 * beat] + [2 * beat + i * beat / 8 for i in range(8)] + \
                   [3 * beat + i * beat / 3 for i in range(3)]
         for i, p_ in enumerate(pos):
-            add(buf, hat(), t0 + p_, 0.85 if i % 2 == 0 else 0.55)
+            if p_ < cut:
+                add(buf, hat(), t0 + p_, 0.85 if i % 2 == 0 else 0.55)
     buf = np.tanh(buf * 1.2)
     return buf / (np.max(np.abs(buf)) + 1e-9) * 0.9
 
 
-def make_beat(bpm: float, bars: int, style: int = 0, kind: str = "boombap") -> np.ndarray:
+def make_beat(bpm: float, bars: int, style: int = 0, kind: str = "boombap",
+              sections: list[str] | None = None) -> np.ndarray:
     if kind == "trap":
-        return make_trap(bpm, bars, style)
+        return make_trap(bpm, bars, style, sections)
     return make_boombap(bpm, bars, style)
 
 

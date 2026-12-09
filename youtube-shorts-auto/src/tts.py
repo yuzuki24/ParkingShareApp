@@ -84,3 +84,69 @@ def synth(text: str, speed: float = 1.0, pitch: float = 0.0, intonation: float =
     x, sr = sf.read(io.BytesIO(wav), dtype="int16")
     assert sr == SR, sr
     return x.astype(np.float64)
+
+
+# ---------- ラップのリズム合わせ / 歌 (VOICEVOX のみ) ----------
+def synth_grid(text: str, beat: float, bar: float, pitch: float = 0.0, intonation: float = 1.3,
+               max_fill: float = 0.9, grids=(4, 6, 8)) -> tuple[np.ndarray, float] | None:
+    """1モーラ=1音符になるよう発音の長さをビートの細かい刻み(16分/3連/32分)にそろえる。
+    戻り値 (音声, 使った1音符の長さ秒)。収まらなければ None。"""
+    if not URL:
+        return None
+    sid = _sid()
+    q = json.loads(_post("/audio_query", {"text": text, "speaker": sid}))
+    slots = []
+    for ap in q["accent_phrases"]:
+        slots += ap["moras"]
+        if ap.get("pause_mora"):
+            slots.append(ap["pause_mora"])
+    n = len(slots)
+    for div in grids:
+        slot = beat / div
+        if n * slot <= bar * max_fill:
+            break
+    else:
+        return None
+    for m in slots:
+        c = min(m.get("consonant_length") or 0.0, slot * 0.45) if m.get("consonant") else 0.0
+        if m.get("consonant"):
+            m["consonant_length"] = c
+        m["vowel_length"] = slot - c
+    q.update(speedScale=1.0, pitchScale=PITCH + pitch, intonationScale=intonation,
+             prePhonemeLength=0.0, postPhonemeLength=0.12, outputSamplingRate=SR, outputStereo=False)
+    wav = _post("/synthesis", {"speaker": sid}, json.dumps(q).encode())
+    x, sr = sf.read(io.BytesIO(wav), dtype="int16")
+    return x.astype(np.float64), slot
+
+
+SING_QUERY_SPEAKER = 6000          # 歌の音程・長さを決めるモデル
+FRAME = 256 / 24000                # VOICEVOX の歌のフレーム長(秒)
+
+
+def sing(notes: list[tuple[str, int | None, float]], beat: float) -> np.ndarray | None:
+    """notes = [(かな1文字, MIDI音程 or None=休符, 拍数)] を歌わせる。声は今の話者の歌唱スタイル。"""
+    if not URL:
+        return None
+    name, _, style = SPEAKER.partition("/")
+    singer = None
+    for s in json.load(urllib.request.urlopen(f"{URL}/singers", timeout=60)):
+        if s["name"] == name:
+            for st in s["styles"]:
+                if st.get("type") == "frame_decode" and (st["name"] == style or singer is None):
+                    singer = st["id"]
+    if singer is None:
+        return None
+    score, t_acc, f_acc = [{"key": None, "frame_length": 8, "lyric": ""}], 0.0, 0
+    for kana, key, beats in notes:
+        t_acc += beats * beat
+        fl = round(t_acc / FRAME) - f_acc          # 累積で丸めてビートからずれないように
+        f_acc += fl
+        score.append({"key": key, "frame_length": fl, "lyric": kana if key is not None else ""})
+    score.append({"key": None, "frame_length": 8, "lyric": ""})
+    q = json.loads(_post("/sing_frame_audio_query", {"speaker": SING_QUERY_SPEAKER},
+                         json.dumps({"notes": score}).encode()))
+    q["outputSamplingRate"] = SR
+    q["outputStereo"] = False
+    wav = _post("/frame_synthesis", {"speaker": singer}, json.dumps(q).encode())
+    x, sr = sf.read(io.BytesIO(wav), dtype="int16")
+    return x.astype(np.float64)[int(8 * FRAME * SR):]   # 先頭の休符ぶんを削って拍頭に合わせる

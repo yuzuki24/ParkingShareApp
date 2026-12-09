@@ -124,7 +124,7 @@ def lyric_png(line: str, accent, path: Path):
 
 # ---------- 映像 ----------
 def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, fpb: int,
-                spans: list[tuple[float, float]]) -> Path:
+                spans: list[tuple[float, float]], hype: bool = False) -> Path:
     accent = theme[2]
     beat_s = fpb / R.FPS
     frames = bars * 4 * fpb
@@ -138,7 +138,8 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
         lyr.append(p)
 
     bg = R.find_background(sc.get("bg", ""), used, sc.get("photo", ""))
-    pulse = f"(1+0.025*exp(-mod(on,{fpb})/3))"   # 拍頭で一瞬ズーム
+    amp = 0.05 if hype else 0.025                 # サビは強めに跳ねる
+    pulse = f"(1+{amp}*exp(-mod(on,{fpb})/3))"   # 拍頭で一瞬ズーム
     inputs: list = []
     if bg and bg.kind == "video":
         credits.append(bg.credit)
@@ -174,7 +175,8 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
                   f":enable='between(t,{a:.3f},{b - 0.001:.3f})'[c{j}]")
         last = f"c{j}"
     # 拍頭で白く一瞬フラッシュ(小節頭のみ)
-    fl.append(f"[{last}]eq=brightness='0.06*exp(-mod(n,{4 * fpb})/2)':eval=frame,format=yuv420p[out]")
+    every = fpb if hype else 4 * fpb              # サビは毎拍フラッシュ
+    fl.append(f"[{last}]eq=brightness='0.07*exp(-mod(n,{every})/2)':eval=frame,format=yuv420p[out]")
     out = td / f"s{idx}.mp4"
     R.ffmpeg(*inputs, "-filter_complex", ";".join(fl), "-map", "[out]", "-frames:v", frames,
              "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", R.FPS, "-an", out)
@@ -197,7 +199,7 @@ def mix_audio(voice_wav: Path, beat_wav: Path, total: float, out: Path):
              "[1:a]aformat=channel_layouts=stereo,volume=0.36[b];"
              "[b][vo1]sidechaincompress=threshold=0.04:ratio=4:attack=8:release=180[bd];"
              "[bd][vo2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.2:LRA=9,"
-             f"afade=t=out:st={total - 0.6:.3f}:d=0.6[a]",
+             f"afade=t=out:st={total - 0.05:.3f}:d=0.05[a]",
              "-map", "[a]", "-t", f"{total:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", SR, "-ac", 2, out)
 
 
@@ -248,4 +250,129 @@ def render_rap(ep: dict, ep_path: Path, out_dir: Path, suffix: str = "") -> Path
     if dur > 59:
         raise SystemExit(f"{out}: {dur:.1f}秒。ショートは60秒以内に収めてください")
     print(f"rendered RAP {out} ({dur:.1f}s, {bars} bars @ {bpm:.0f}bpm)")
+    return out
+
+
+# ---------- 曲構成 (イントロ=サビ → ヴァース → サビ → ヴァース → サビ でループ) ----------
+# チャンネル共通の耳に残るフレーズ「なぜなぜ なぜなぜ」(8分音符, Amキー)
+HOOK_SING = [("な", 76, .5), ("ぜ", 72, .5), ("な", 76, .5), ("ぜ", 72, .5),
+             ("な", 76, .5), ("ぜ", 74, .5), ("な", 72, .5), ("ぜ", 69, .5)]
+HOOK_SING_TEXT = "{なぜなぜ なぜなぜ}"
+
+
+def song_plan(ep: dict) -> list[dict]:
+    """セグメント(画面の単位)の並び。各 bars は (種類, 歌詞, ビートの展開)。"""
+    sc = ep["scenes"]
+    hook_line = ep["hook"]
+
+    def hook(vis: dict, first: bool) -> dict:
+        return {"hype": True, "sc": {"big": "なぜ？なぜ？", "photo": vis.get("photo", ""), "bg": vis.get("bg", ""),
+                                     "lines": [HOOK_SING_TEXT, hook_line]},
+                "bars": [("sing", HOOK_SING_TEXT, "hook_a" if first else "hook"), ("rap", hook_line, "hook")]}
+
+    def verse(scenes: list[dict], last_prehook: bool) -> list[dict]:
+        out = []
+        for i, x in enumerate(scenes):
+            bars = [("rap", l, "verse") for l in x["lines"]]
+            if last_prehook and i == len(scenes) - 1:
+                bars[-1] = (bars[-1][0], bars[-1][1], "prehook")
+            out.append({"hype": False, "sc": x, "bars": bars})
+        return out
+
+    return ([hook(sc[0], True)] + verse(sc[0:4], True) + [hook(sc[3], False)]
+            + verse(sc[4:], True) + [hook(sc[0], False)])
+
+
+def song_voice(plan: list[dict], beat: float, wav: Path, adlibs: bool) -> None:
+    bar = 4 * beat
+    flat = [b for seg in plan for b in seg["bars"]]
+    buf = np.zeros(int((len(flat) + 1) * bar * SR))
+
+    def put(x, t, g=1.0):
+        a = int(t * SR)
+        n = min(len(x), len(buf) - a)
+        buf[a:a + n] += x[:n] * g
+
+    sung = tts.sing(HOOK_SING, beat)
+    for i, (kind, line, sec) in enumerate(flat):
+        t0 = i * bar
+        if kind == "sing":
+            if sung is not None:
+                put(sung, t0)
+                put(sung, t0 + 0.018, 0.45)        # 重ねて厚く
+            else:
+                put(tts.synth("なぜなぜ、なぜなぜ", 1.2), t0)
+            continue
+        text = plain(line)
+        pitch = 0.04 if i % 2 else 0.0
+        r = tts.synth_grid(text, beat, bar, pitch, tts.INTONATION)
+        if r is None:   # Open JTalk など: 従来の速さ合わせ
+            x = tts.synth(text, 1.2, pitch, tts.INTONATION)
+            x = x[: int(bar * 0.95 * SR)]
+        else:
+            x = r[0]
+        put(x, t0)
+        dur = len(x) / SR
+        # 韻(行末の {…})に声を重ねて強調
+        mask = highlight_mask(line)
+        if any(mask):
+            ratio = sum(mask) / max(1, len(mask))
+            tail = int(len(x) * min(0.6, ratio + 0.05))
+            put(x[-tail:], t0 + dur - tail / SR + 0.015, 0.5)
+        if sec == "hook":                          # サビの行は高めの声も重ねる
+            r2 = tts.synth_grid(text, beat, bar, pitch + 0.06, tts.INTONATION)
+            if r2 is not None:
+                put(r2[0], t0 + 0.01, 0.4)
+        if adlibs and sec == "verse":
+            ad = adlib(ADLIBS[i % len(ADLIBS)])
+            if bar - dur - 0.06 >= len(ad) / SR:
+                put(ad, t0 + bar - len(ad) / SR - 0.03, 0.55)
+    sf.write(wav, np.clip(buf, -32767, 32767).astype(np.int16), SR)
+
+
+def render_song(ep: dict, ep_path: Path, out_dir: Path, suffix: str = "") -> Path:
+    if ep.get("voice") and tts.URL and not suffix:
+        v = ep["voice"]
+        tts.set_speaker(v["speaker"], v.get("pitch"), v.get("intonation"))
+    theme = R.THEMES[int(ep.get("id", 0)) % len(R.THEMES)]
+    fpb = frames_per_beat(ep.get("bpm", 90))
+    beat = fpb / R.FPS
+    bar = 4 * beat
+    bpm = 60.0 / beat
+    plan = song_plan(ep)
+    sections = [b[2] for seg in plan for b in seg["bars"]]
+    bars = len(sections)
+    total = bars * bar
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{ep_path.stem}{suffix}.mp4"
+    used: set = set()
+    credits: list[str] = []
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        voice_wav, beat_wav, mix = td / "voice.wav", td / "beat.wav", td / "mix.m4a"
+        song_voice(plan, beat, voice_wav, ep.get("adlibs", True))
+        sf.write(beat_wav, beatmod.make_beat(bpm, bars + 1, int(ep.get("id", 0)), "trap", sections + ["hook_a"]), SR)
+        mix_audio(voice_wav, beat_wav, total + 0.6, mix)
+        parts = []
+        for i, seg in enumerate(plan):
+            n = len(seg["bars"])
+            spans = [(j * bar, (j + 1) * bar) for j in range(n)]
+            parts.append(scene_video(ep, seg["sc"], i, len(plan), theme, td, used, credits, n, fpb,
+                                     spans, hype=seg["hype"]))
+        lst = td / "list.txt"
+        lst.write_text("".join(f"file '{p}'\n" for p in parts))
+        video = td / "video.mp4"
+        R.ffmpeg("-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video)
+        # 最後はフェードせずにサビで終わる → ショートのループ再生で頭のサビへそのまま戻る
+        R.ffmpeg("-i", video, "-i", mix, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy",
+                 "-t", f"{total:.3f}", "-movflags", "+faststart", out)
+    if tts.credit():
+        credits.append(tts.credit())
+    uniq = list(dict.fromkeys(credits))
+    out.with_suffix(".credits.txt").write_text("\n".join(uniq) + ("\n" if uniq else ""), encoding="utf-8")
+    dur = float(subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)]))
+    if dur > 59:
+        raise SystemExit(f"{out}: {dur:.1f}秒。ショートは60秒以内に収めてください")
+    print(f"rendered SONG {out} ({dur:.1f}s, {bars} bars @ {bpm:.0f}bpm)")
     return out

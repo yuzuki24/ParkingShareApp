@@ -20,8 +20,8 @@ import soundfile as sf
 
 SR = 48000
 URL = os.environ.get("VOICEVOX_URL", "").rstrip("/")
-# "キャラ名/スタイル名"。既定は落ち着いた男性声(ラップ向き)
-SPEAKER = os.environ.get("VOICEVOX_SPEAKER", "青山龍星/ノーマル")
+# "キャラ名/スタイル名"。既定は若々しくエネルギッシュな男性声
+SPEAKER = os.environ.get("VOICEVOX_SPEAKER", "玄野武宏/ノーマル")
 _speaker_id: int | None = None
 
 

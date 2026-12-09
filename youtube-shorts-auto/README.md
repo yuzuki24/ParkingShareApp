@@ -6,7 +6,7 @@
 ## ラップ形式 (`"format": "rap"`)
 - `src/beat.py` … ビートをプログラムで合成(キック/スネア/ハイハット/808ベース/コード)。サンプル音源を使わないので著作権の心配なし。エピソードごとにコード進行が変わる
 - `src/rap.py` … 歌詞1行=1小節。行頭をダウンビートに合わせ、小節に収まる速さに自動調整。`{}` で囲んだ韻をアクセント色で表示、拍に合わせて背景がズーム、小節頭でフラッシュ
-- `src/tts.py` … 声。GitHub Actions では **VOICEVOX**(人間に近い自然な声)を使用。既定は「青山龍星/ノーマル」、Variables の `VOICEVOX_SPEAKER` で変更可。ローカルで VOICEVOX が無いときは Open JTalk(機械的な声)
+- `src/tts.py` … 声。GitHub Actions では **VOICEVOX**(人間に近い自然な声)を使用。既定は「玄野武宏/ノーマル」、Variables の `VOICEVOX_SPEAKER` で変更可。ローカルで VOICEVOX が無いときは Open JTalk(機械的な声)
   - VOICEVOX のキャラクターは各利用規約に従う必要があります(多くは商用可・クレジット必須)。クレジット「VOICEVOX:キャラ名」は説明欄に自動で入ります
 
 ```json

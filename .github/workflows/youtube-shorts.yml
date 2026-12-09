@@ -35,7 +35,7 @@ jobs:
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           VOICEVOX_URL: http://localhost:50021
-          VOICEVOX_SPEAKER: ${{ vars.VOICEVOX_SPEAKER || '青山龍星/ノーマル' }}
+          VOICEVOX_SPEAKER: ${{ vars.VOICEVOX_SPEAKER || '玄野武宏/ノーマル' }}
         run: |
           for i in $(seq 1 60); do curl -sf http://localhost:50021/version && break; sleep 2; done
           python - <<'PY' > todo.txt

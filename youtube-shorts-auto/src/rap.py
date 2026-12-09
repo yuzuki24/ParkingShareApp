@@ -22,7 +22,7 @@ import render as R
 import tts
 
 SR = 48000
-FIT = 0.90          # 1小節のうち声が占める最大の割合
+FIT = 0.86          # 1小節のうち声が占める最大の割合
 SPEED_MIN, SPEED_MAX = 0.95, 1.75
 
 
@@ -172,10 +172,17 @@ def render_rap(ep: dict, ep_path: Path, out_dir: Path) -> Path:
         sf.write(beat_wav, beatmod.make_beat(bpm, bars + 1, int(ep.get("id", 0))), SR)
         total = (bars + 1) * bar
         R.ffmpeg("-i", voice_wav, "-i", beat_wav, "-filter_complex",
-                 "[0:a]highpass=f=90,acompressor=threshold=-18dB:ratio=4:attack=5:release=80,"
-                 "aecho=0.8:0.4:70:0.12,volume=1.6,asplit=2[vo1][vo2];"
-                 "[1:a]volume=0.42[b];"
-                 "[b][vo1]sidechaincompress=threshold=0.05:ratio=3:attack=10:release=200[bd];"
+                 # ボーカル: 低域カット→こもり除去→輪郭強調→コンプ→軽い歪み→左右ダブル→短い残響
+                 "[0:a]highpass=f=95,equalizer=f=280:t=q:w=1.2:g=-3,equalizer=f=3200:t=q:w=1.0:g=4,"
+                 "equalizer=f=9000:t=h:w=2000:g=2,"
+                 "acompressor=threshold=-20dB:ratio=5:attack=3:release=60:makeup=4,"
+                 "asoftclip=type=tanh:param=0.9,asplit=3[m][dl][dr];"
+                 "[dl]adelay=17,volume=0.32[l];[dr]adelay=29,volume=0.32[r];"
+                 "[m][l][r]join=inputs=3:channel_layout=3.0:map=0.0-FC|1.0-FL|2.0-FR,"
+                 "pan=stereo|FL=0.8*FC+FL|FR=0.8*FC+FR,"
+                 "aecho=0.85:0.35:45|90:0.12|0.07,volume=1.7,asplit=2[vo1][vo2];"
+                 "[1:a]aformat=channel_layouts=stereo,volume=0.36[b];"
+                 "[b][vo1]sidechaincompress=threshold=0.04:ratio=4:attack=8:release=180[bd];"
                  "[bd][vo2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.2:LRA=9,"
                  f"afade=t=out:st={total - 0.6:.3f}:d=0.6[a]",
                  "-map", "[a]", "-t", f"{total:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", SR, "-ac", 2, mix)

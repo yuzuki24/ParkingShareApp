@@ -4,13 +4,16 @@
 チャンネル企画: **「ラップでわかる『なぜ？』」**。身近な疑問に、研究や公的機関の出典つきで、韻を踏んだラップで1分以内に答える縦型ショートです。
 
 ## ラップ形式 (`"format": "rap"`)
-- `src/beat.py` … ビートをプログラムで合成(キック/スネア/ハイハット/808ベース/コード)。サンプル音源を使わないので著作権の心配なし。エピソードごとにコード進行が変わる
+- `src/beat.py` … ビートをプログラムで合成。`"beat": "trap"` で洋楽風トラップ(16分/3連ハイハットロール・808スライド・ベル)、既定はブーンバップ。サンプル音源を使わないので著作権の心配なし。エピソードごとにコード進行が変わる
 - `src/rap.py` … 歌詞1行=1小節。行頭をダウンビートに合わせ、小節に収まる速さに自動調整。`{}` で囲んだ韻をアクセント色で表示、拍に合わせて背景がズーム、小節頭でフラッシュ
 - `src/tts.py` … 声。GitHub Actions では **VOICEVOX**(人間に近い自然な声)を使用。既定は「玄野武宏/ノーマル」、Variables の `VOICEVOX_SPEAKER` で変更可。ローカルで VOICEVOX が無いときは Open JTalk(機械的な声)
   - VOICEVOX のキャラクターは各利用規約に従う必要があります(多くは商用可・クレジット必須)。クレジット「VOICEVOX:キャラ名」は説明欄に自動で入ります
 
+- `"adlibs": true` で行末に合いの手(イェー/レッツゴー等)、`"voice": {"speaker": "四国めたん/セクシー", "pitch": -0.02}` でエピソードごとに声を指定
+- `src/voice_samples.py` … 声の聴き比べ動画 (`python src/voice_samples.py out/x.mp4 female trap`)
+
 ```json
-{"format": "rap", "bpm": 90, "scenes": [{"big": "心臓×3", "photo": "pexels:3046629", "bg": "octopus underwater",
+{"format": "rap", "bpm": 82, "beat": "trap", "adlibs": true, "scenes": [{"big": "心臓×3", "photo": "pexels:3046629", "bg": "octopus underwater",
   "lines": ["タコの心臓 なんと{三つ}", "なぜ三つ？ 今から{解説}"]}]}
 ```
 

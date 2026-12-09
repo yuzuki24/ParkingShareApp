@@ -23,7 +23,7 @@ import tts
 
 SR = 48000
 FIT = 0.86          # 1小節のうち声が占める最大の割合
-SPEED_MIN, SPEED_MAX = 0.95, 1.75
+SPEED_MIN, SPEED_MAX = 0.95, 2.0
 
 
 def frames_per_beat(bpm: float) -> int:
@@ -48,8 +48,21 @@ def highlight_mask(line: str) -> list[bool]:
 
 
 # ---------- 声 ----------
-def rap_voice(lines: list[str], bar: float, wav: Path) -> list[tuple[float, float]]:
-    """各行を小節頭に置いた声トラックを作る。戻り値は各行の(開始,終了)秒。"""
+ADLIBS = ["イェー", "ヤー", "オーケー", "レッツゴー", "アー", "ブーン"]
+_adlib_cache: dict = {}
+
+
+def adlib(word: str) -> np.ndarray:
+    """合いの手(洋楽ラップっぽい掛け声)。少し高め・速めで小さく重ねる。"""
+    key = (tts.SPEAKER, word)
+    if key not in _adlib_cache:
+        _adlib_cache[key] = tts.synth(word, 1.4, 0.06, 1.6)
+    return _adlib_cache[key]
+
+
+def rap_voice(lines: list[str], bar: float, wav: Path, adlibs: bool = False) -> list[tuple[float, float]]:
+    """各行を小節頭に置いた声トラックを作る。戻り値は各行の(開始,終了)秒。
+    adlibs=True なら、行の後ろに空きがある小節に合いの手を入れる。"""
     total = (len(lines) + 1) * bar + 1.0   # 締めの1小節ぶんも無音で確保
     buf = np.zeros(int(total * SR))
     spans = []
@@ -57,9 +70,15 @@ def rap_voice(lines: list[str], bar: float, wav: Path) -> list[tuple[float, floa
         text = plain(line)
         pitch = 0.04 if i % 2 else 0.0          # 行ごとに少し上げ下げしてフロウを付ける
         x = tts.synth(text, 1.1, pitch, tts.INTONATION)
-        need = (len(x) / SR) / (bar * FIT) * 1.1
+        fit = 0.76 if adlibs else FIT     # 合いの手ありは少し速いフロウにして隙間を作る
+        need = (len(x) / SR) / (bar * fit) * 1.1
         speed = float(np.clip(need, SPEED_MIN, SPEED_MAX))
         if abs(speed - 1.1) > 0.02:
+            x = tts.synth(text, speed, pitch, tts.INTONATION)
+        for _ in range(3):   # 速さと長さは比例しないので、収まるまで詰め直す
+            if len(x) / SR <= bar * fit or speed >= SPEED_MAX:
+                break
+            speed = min(SPEED_MAX, speed * (len(x) / SR) / (bar * fit) * 1.02)
             x = tts.synth(text, speed, pitch, tts.INTONATION)
         dur = len(x) / SR
         if dur > bar * 0.98:
@@ -67,6 +86,14 @@ def rap_voice(lines: list[str], bar: float, wav: Path) -> list[tuple[float, floa
         start = i * bar
         a = int(start * SR)
         buf[a:a + len(x)] += x
+        if adlibs:
+            ad = adlib(ADLIBS[i % len(ADLIBS)])
+            room = bar - dur - 0.08
+            n_ad = getattr(rap_voice, "n_ad", 0)
+            if room >= len(ad) / SR:
+                rap_voice.n_ad = n_ad + 1
+                b0 = int((start + bar - len(ad) / SR - 0.04) * SR)
+                buf[b0:b0 + len(ad)] += ad * 0.55
         spans.append((start, start + bar))
     sf.write(wav, buf.astype(np.int16), SR)
     return spans
@@ -174,22 +201,26 @@ def mix_audio(voice_wav: Path, beat_wav: Path, total: float, out: Path):
              "-map", "[a]", "-t", f"{total:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", SR, "-ac", 2, out)
 
 
-def render_rap(ep: dict, ep_path: Path, out_dir: Path) -> Path:
+def render_rap(ep: dict, ep_path: Path, out_dir: Path, suffix: str = "") -> Path:
+    if ep.get("voice") and tts.URL and not suffix:
+        v = ep["voice"]
+        tts.set_speaker(v["speaker"], v.get("pitch"), v.get("intonation"))
     theme = R.THEMES[int(ep.get("id", 0)) % len(R.THEMES)]
     fpb = frames_per_beat(ep.get("bpm", 90))
     bar = 4 * fpb / R.FPS
     bpm = 60.0 * R.FPS / fpb
     all_lines = [l for sc in ep["scenes"] for l in sc["lines"]]
     bars = len(all_lines)
-    out = out_dir / f"{ep_path.stem}.mp4"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{ep_path.stem}{suffix}.mp4"
     used: set = set()
     credits: list[str] = []
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         # 音: ビート + 声
         voice_wav, beat_wav, mix = td / "voice.wav", td / "beat.wav", td / "mix.m4a"
-        rap_voice(all_lines, bar, voice_wav)
-        sf.write(beat_wav, beatmod.make_beat(bpm, bars + 1, int(ep.get("id", 0))), SR)
+        rap_voice(all_lines, bar, voice_wav, ep.get("adlibs", False))
+        sf.write(beat_wav, beatmod.make_beat(bpm, bars + 1, int(ep.get("id", 0)), ep.get("beat", "boombap")), SR)
         total = (bars + 1) * bar
         mix_audio(voice_wav, beat_wav, total, mix)
         # 映像: シーンごと(小節単位)

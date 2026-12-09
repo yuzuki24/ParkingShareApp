@@ -81,5 +81,12 @@
     }
   ],
   "format": "rap",
-  "bpm": 86
+  "bpm": 82,
+  "beat": "trap",
+  "adlibs": true,
+  "voice": {
+    "speaker": "四国めたん/セクシー",
+    "pitch": -0.02,
+    "intonation": 1.25
+  }
 }

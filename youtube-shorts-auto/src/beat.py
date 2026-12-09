@@ -76,7 +76,95 @@ def add(buf: np.ndarray, x: np.ndarray, at: float, gain: float = 1.0):
     buf[i:j] += x[: j - i] * gain
 
 
-def make_beat(bpm: float, bars: int, style: int = 0) -> np.ndarray:
+# ---------- トラップ(洋楽ヒップホップ風) ----------
+TRAP_PROGRESSIONS = [
+    [(45, [57, 60, 64]), (41, [57, 60, 65]), (38, [57, 62, 65]), (40, [56, 59, 64])],  # Am F Dm E
+    [(40, [52, 55, 59]), (36, [52, 55, 60]), (43, [50, 55, 59]), (42, [50, 54, 57])],  # Em C G D/F#
+    [(38, [50, 53, 57]), (46, [50, 53, 58]), (43, [50, 55, 58]), (45, [49, 52, 57])],  # Dm Bb Gm A
+]
+
+
+def clap(n=int(0.25 * SR)):
+    rng = np.random.default_rng(4)
+    x = rng.normal(0, 1, n)
+    x = x - np.convolve(x, np.ones(8) / 8, mode="same")
+    t = np.arange(n) / SR
+    e = np.zeros(n)
+    for d in (0.0, 0.011, 0.022):            # 手拍子らしい細かい3連アタック
+        e += np.where(t >= d, np.exp(-(t - d) / 0.012), 0) * 0.5
+    e += np.where(t >= 0.03, np.exp(-(t - 0.03) / 0.09), 0)
+    return x * e * 0.5
+
+
+def bass808(midi: int, n: int, glide_to: int | None = None):
+    t = np.arange(n) / SR
+    f0 = hz(midi)
+    f = np.full(n, f0)
+    if glide_to is not None:                 # 終わりに向けて音程を滑らせる(808スライド)
+        g = np.clip((t - t[-1] * 0.55) / (t[-1] * 0.25 + 1e-9), 0, 1)
+        f = f0 * (hz(glide_to) / f0) ** g
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = np.sin(ph) + 0.15 * np.sin(2 * ph)
+    a = np.clip(t / 0.004, 0, 1) * np.exp(-t / 1.2) * np.clip((n / SR - t) / 0.04, 0, 1)
+    return np.tanh(2.2 * x) * a * 0.6
+
+
+def bell(midi: int, n: int):
+    t = np.arange(n) / SR
+    f = hz(midi)
+    x = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * 2.76 * f * t) * np.exp(-t * 6)
+    return x * env(n, 0.35, 0.003) * 0.10
+
+
+def make_trap(bpm: float, bars: int, style: int = 0) -> np.ndarray:
+    beat = 60.0 / bpm
+    bar = beat * 4
+    buf = np.zeros(int((bars * bar + 1.5) * SR))
+    prog = TRAP_PROGRESSIONS[style % len(TRAP_PROGRESSIONS)]
+    K, C = kick(), clap()
+    s16 = beat / 4
+    for b in range(bars):
+        t0 = b * bar
+        root, chord = prog[b % 4]
+        nxt = prog[(b + 1) % 4][0]
+        last = b == bars - 1
+        add(buf, pad_chord(chord, int(bar * SR)), t0, 0.7)
+        # ベル: コードトーンを8分で上下するアルペジオ
+        arp = chord + [chord[1] + 12, chord[2], chord[1], chord[0] + 12, chord[1]]
+        for i in range(8):
+            add(buf, bell(arp[i % len(arp)] + 12, int(beat * 0.9 * SR)), t0 + i * beat / 2)
+        if last:
+            add(buf, K, t0, 1.0)
+            add(buf, bass808(root - 24, int(bar * SR)), t0)
+            continue
+        kicks = [0, 0.75, 2.5] if b % 2 == 0 else [0, 1.75, 2.25, 3.5]
+        for i, k in enumerate(kicks):
+            add(buf, K, t0 + k * beat, 0.9)
+            end = kicks[i + 1] if i + 1 < len(kicks) else 4
+            glide = nxt - 24 + 12 if (b % 4 == 3 and i == len(kicks) - 1) else None
+            add(buf, bass808(root - 24, int((end - k) * beat * SR), glide), t0 + k * beat)
+        for c in (1, 3):
+            add(buf, C, t0 + c * beat, 0.8)
+        # ハイハット: 16分 + 小節によって3連/32分のロール
+        pos = [i * s16 for i in range(16)]
+        if b % 2 == 1:
+            pos = [p for p in pos if p < 3 * beat] + [3 * beat + i * beat / 6 for i in range(6)]
+        if b % 4 == 3:
+            pos = [p for p in pos if p < 2 * beat] + [2 * beat + i * beat / 8 for i in range(8)] + \
+                  [3 * beat + i * beat / 3 for i in range(3)]
+        for i, p_ in enumerate(pos):
+            add(buf, hat(), t0 + p_, 0.85 if i % 2 == 0 else 0.55)
+    buf = np.tanh(buf * 1.2)
+    return buf / (np.max(np.abs(buf)) + 1e-9) * 0.9
+
+
+def make_beat(bpm: float, bars: int, style: int = 0, kind: str = "boombap") -> np.ndarray:
+    if kind == "trap":
+        return make_trap(bpm, bars, style)
+    return make_boombap(bpm, bars, style)
+
+
+def make_boombap(bpm: float, bars: int, style: int = 0) -> np.ndarray:
     """bars 小節ぶんのビート(モノラル float)。最後の小節はキックで締める。"""
     beat = 60.0 / bpm
     bar = beat * 4
@@ -110,5 +198,6 @@ def make_beat(bpm: float, bars: int, style: int = 0) -> np.ndarray:
 if __name__ == "__main__":
     import soundfile as sf
     import sys
-    x = make_beat(90, 8, int(sys.argv[2]) if len(sys.argv) > 2 else 0)
+    kind = sys.argv[3] if len(sys.argv) > 3 else "boombap"
+    x = make_beat(82 if kind == "trap" else 90, 8, int(sys.argv[2]) if len(sys.argv) > 2 else 0, kind)
     sf.write(sys.argv[1] if len(sys.argv) > 1 else "beat.wav", x, SR)

@@ -26,6 +26,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Render episodes not yet uploaded
         id: render
+        env:
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: |
           python - <<'PY' > todo.txt
           import json, pathlib

@@ -12,7 +12,7 @@ Claude(毎日のスケジュールタスク)        GitHub Actions
 ```
 
 - `episodes/*.json` … 1本ぶんの台本(タイトル・説明・タグ・シーン)
-- `src/render.py` … 1080x1920 / 60秒以内のmp4を生成(外部APIなし・無料)
+- `src/render.py` … 1080x1920 / 60秒以内のmp4を生成。背景はシーンごとに Pexels の実写動画(無料・商用可)、音声は Open JTalk、字幕はフレーズ単位で音声と同期
 - `src/upload.py` … 未投稿のものだけアップロード(二重投稿しない)
 - `src/get_refresh_token.py` … 初回だけ手元PCで実行するOAuth用スクリプト
 - `topics.md` … ネタ帳(投稿済み・予定)
@@ -55,7 +55,8 @@ Googleアカウント/チャンネルの作成は本人確認(電話番号・CAP
 5. **トークン取得**(手元PCで): `python src/get_refresh_token.py <CLIENT_ID> <CLIENT_SECRET>` → チャンネルのアカウントで許可
 6. **GitHub Secrets**: リポジトリ Settings → Secrets and variables → Actions に
    `YT_CLIENT_ID` / `YT_CLIENT_SECRET` / `YT_REFRESH_TOKEN` を登録
-7. (任意)Variables に `YT_PRIVACY` = `public`
+7. **実写背景**: [pexels.com/api](https://www.pexels.com/api/) で無料のAPIキーを取得し、Secrets に `PEXELS_API_KEY` として登録(未登録だと背景はグラデーションになります)
+8. (任意)Variables に `YT_PRIVACY` = `public`
 
 ### 重要: 公開設定について
 YouTubeの規約で、**監査(audit)前のAPIプロジェクトからの投稿は「非公開」に固定**されます。
@@ -64,6 +65,10 @@ YouTubeの規約で、**監査(audit)前のAPIプロジェクトからの投稿�
 
 ### 枠(クォータ)
 アップロード1本 = 1,600ユニット / 1日10,000ユニット → **1日最大6本**まで。
+
+## 台本の書き方
+各シーンに `say`(読み上げ)・`big`(中央の大見出し)・`bg`(背景動画の英語検索語, 例 `octopus underwater`)・`source`(任意, 出典) を書きます。
+任意で `assets/bgm.mp3` を置くとBGMを小さく敷きます(著作権フリー音源のみ)。
 
 ## ローカルで試す
 ```bash

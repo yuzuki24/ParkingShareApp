@@ -26,6 +26,8 @@ from pathlib import Path
 
 import numpy as np
 import pyopenjtalk
+
+import tts
 import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
 
@@ -206,7 +208,7 @@ def split_phrases(say: str) -> list[str]:
 def tts_scene(phrases: list[str], wav: Path) -> list[tuple[float, float]]:
     chunks, spans, t, sr = [], [], 0.0, 48000
     for i, p in enumerate(phrases):
-        x, sr = pyopenjtalk.tts(p, speed=SPEED)
+        x = tts.synth(p, SPEED)
         gap = SCENE_GAP if i == len(phrases) - 1 else PHRASE_GAP
         dur = len(x) / sr
         spans.append((t, t + dur + gap))
@@ -339,6 +341,9 @@ def pinned_photo(ref: str) -> Bg | None:
     if not ref or not ref.startswith("pexels:"):
         return None
     pid = ref.split(":", 1)[1]
+    bundled = ROOT / "assets" / "photos" / f"{pid}.jpg"   # リポジトリ同梱の写真を優先
+    if bundled.exists():
+        return Bg(bundled, "photo", f"Photo: https://www.pexels.com/photo/{pid}/")
     url = f"https://images.pexels.com/photos/{pid}/pexels-photo-{pid}.jpeg?auto=compress&cs=tinysrgb&w=2400"
     try:
         dst = _download(url, CACHE / "pexels" / f"photo_{pid}.jpg")
@@ -436,6 +441,10 @@ def render_scene(ep, sc, idx, total, theme, td: Path, used: set, credits: list) 
 
 def render(ep_path: Path, out_dir: Path) -> Path:
     ep = json.loads(ep_path.read_text(encoding="utf-8"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if ep.get("format") == "rap":
+        import rap
+        return rap.render_rap(ep, ep_path, out_dir)
     theme = THEMES[int(ep.get("id", 0)) % len(THEMES)]
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{ep_path.stem}.mp4"
@@ -462,6 +471,8 @@ def render(ep_path: Path, out_dir: Path) -> Path:
     if dur > 59:
         raise SystemExit(f"{out}: {dur:.1f}秒。ショートは60秒以内に収めてください")
     # 素材の帰属表示(アップロード時に説明欄へ追記される)
+    if tts.credit():
+        credits.append(tts.credit())
     uniq = list(dict.fromkeys(credits))
     out.with_suffix(".credits.txt").write_text("\n".join(uniq) + ("\n" if uniq else ""), encoding="utf-8")
     print(f"rendered {out} ({dur:.1f}s, real footage: {len(credits)}/{len(ep['scenes'])} scenes)")
@@ -475,6 +486,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg が必要です")
+    print(f"voice: {tts.backend()}")
     if not os.environ.get("PEXELS_API_KEY"):
         print("PEXELS_API_KEY 未設定: 背景は Wikimedia Commons の素材を使います")
     for e in a.episodes:

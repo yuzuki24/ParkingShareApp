@@ -1,61 +1,86 @@
 {
   "id": 3,
-  "series": "1分でわかる「なぜ？」",
+  "series": "ラップでわかる「なぜ？」",
   "hook_title": "猫はなぜ箱に入りたがるの？",
-  "title": "猫が箱に入りたがる本当の理由 #雑学 #猫 #shorts",
-  "description": "猫が段ボール箱に入りたがるのには、ちゃんと理由があります。研究でわかった3つの理由を1分で紹介。\n\n参考: Vinke et al. (2014) Applied Animal Behaviour Science / Smith et al. (2021) Applied Animal Behaviour Science\n\n#雑学 #猫 #ねこ #なぜシリーズ\n\n背景映像: Pexels",
+  "title": "猫が箱に入りたがる理由をラップで #雑学 #猫 #shorts",
+  "description": "猫が段ボール箱に入りたがるのには、ちゃんと理由があります。研究でわかった3つの理由を1分で紹介。\n\n参考: Vinke et al. (2014) Applied Animal Behaviour Science / Smith et al. (2021) Applied Animal Behaviour Science\n\n#雑学 #猫 #ねこ #なぜシリーズ",
   "tags": [
     "雑学",
     "猫",
     "ねこ",
     "豆知識",
     "動物",
-    "なぜ"
+    "なぜ",
+    "ラップ",
+    "雑学ラップ"
   ],
   "scenes": [
     {
       "big": "箱＝最高",
-      "say": "猫って、なぜあんなに箱に入りたがるんでしょう。理由は三つあります。",
       "bg": "cat in box",
-      "photo": "pexels:7726346"
+      "photo": "pexels:7726346",
+      "lines": [
+        "猫はなぜ {箱が好き}",
+        "理由は三つ ここで{明かす}"
+      ]
     },
     {
       "big": "①安心",
-      "say": "一つ目は安心感。狭くて囲まれた場所は、敵から身を隠せる安全地帯なんです。",
       "bg": "cat hiding",
-      "photo": "pexels:9823020"
+      "photo": "pexels:9823020",
+      "lines": [
+        "一つ目は {安心感}",
+        "囲まれた場所は {安全圏}"
+      ]
     },
     {
       "big": "ストレス減",
-      "say": "保護施設の研究では、隠れ箱をもらった猫は、もらえなかった猫より早くストレスが下がりました。",
-      "source": "Vinke et al. (2014)",
       "bg": "cat in cardboard box",
-      "photo": "pexels:36851266"
+      "photo": "pexels:36851266",
+      "lines": [
+        "保護施設の研究で {判明}",
+        "箱がある猫は ストレス{早く低下}"
+      ],
+      "source": "Vinke et al. (2014)"
     },
     {
       "big": "②あたたかい",
-      "say": "二つ目は温度。猫が快適な温度は人より高め。段ボールは保温性が高く、ぬくぬくできます。",
       "bg": "cat sleeping warm",
-      "photo": "pexels:32094561"
+      "photo": "pexels:32094561",
+      "lines": [
+        "二つ目は {あったかさ}",
+        "段ボールの保温で {ぬくぬくさ}"
+      ]
     },
     {
       "big": "③四角が好き",
-      "say": "三つ目。床に描いただけの四角の錯視図形にも、猫が座りに来たという実験があります。",
-      "source": "Smith et al. (2021)",
       "bg": "cat sitting floor",
-      "photo": "pexels:10264277"
+      "photo": "pexels:10264277",
+      "lines": [
+        "三つ目は {四角形}",
+        "床に描いた四角に座った {実験}"
+      ],
+      "source": "Smith et al. (2021)"
     },
     {
       "big": "囲まれたい",
-      "say": "猫にとって大事なのは、囲まれている感じ。箱は、最高の隠れ家なんです。",
-      "bg": "cat in box",
-      "photo": "pexels:10348922"
+      "bg": "cat blanket",
+      "photo": "pexels:10348922",
+      "lines": [
+        "大事なのは {囲まれ感}",
+        "箱は最高の {隠れ家}"
+      ]
     },
     {
       "big": "フォロー",
-      "say": "毎日一つ、なぜを解決。フォローして明日の答えもチェックしてね。",
       "bg": "cute cat",
-      "photo": "pexels:3389528"
+      "photo": "pexels:3389528",
+      "lines": [
+        "毎日ひとつ なぜを{解決}",
+        "フォローして 次も{チェック}"
+      ]
     }
-  ]
+  ],
+  "format": "rap",
+  "bpm": 90
 }

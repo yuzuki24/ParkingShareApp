@@ -1,0 +1,207 @@
+"""ラップ形式のショートを生成する ("format": "rap" のエピソード)。
+
+- 1行 = 1小節。歌詞の行頭を小節の頭(ダウンビート)に合わせ、小節に収まる速さで読み上げる
+- ビートは beat.py で合成したオリジナル
+- 歌詞の {…} で囲んだ部分(韻)をアクセント色で表示
+- 背景は拍ごとに小さくズームが跳ねる(ビートに同期)
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from PIL import ImageDraw
+
+import beat as beatmod
+import render as R
+import tts
+
+SR = 48000
+FIT = 0.90          # 1小節のうち声が占める最大の割合
+SPEED_MIN, SPEED_MAX = 0.95, 1.75
+
+
+def frames_per_beat(bpm: float) -> int:
+    """1拍が整数フレームになるようにBPMを丸める(映像と音のズレ防止)。"""
+    return max(1, round(60.0 / bpm * R.FPS))
+
+
+def plain(line: str) -> str:
+    return line.replace("{", "").replace("}", "")
+
+
+def highlight_mask(line: str) -> list[bool]:
+    mask, on = [], False
+    for ch in line:
+        if ch == "{":
+            on = True
+        elif ch == "}":
+            on = False
+        else:
+            mask.append(on)
+    return mask
+
+
+# ---------- 声 ----------
+def rap_voice(lines: list[str], bar: float, wav: Path) -> list[tuple[float, float]]:
+    """各行を小節頭に置いた声トラックを作る。戻り値は各行の(開始,終了)秒。"""
+    total = (len(lines) + 1) * bar + 1.0   # 締めの1小節ぶんも無音で確保
+    buf = np.zeros(int(total * SR))
+    spans = []
+    for i, line in enumerate(lines):
+        text = plain(line)
+        pitch = 0.04 if i % 2 else 0.0          # 行ごとに少し上げ下げしてフロウを付ける
+        x = tts.synth(text, 1.1, pitch, 1.3)
+        need = (len(x) / SR) / (bar * FIT) * 1.1
+        speed = float(np.clip(need, SPEED_MIN, SPEED_MAX))
+        if abs(speed - 1.1) > 0.02:
+            x = tts.synth(text, speed, pitch, 1.3)
+        dur = len(x) / SR
+        if dur > bar * 0.98:
+            print(f"  ! 行が長すぎます({dur:.2f}s > 小節{bar:.2f}s): {text}")
+        start = i * bar
+        a = int(start * SR)
+        buf[a:a + len(x)] += x
+        spans.append((start, start + bar))
+    sf.write(wav, buf.astype(np.int16), SR)
+    return spans
+
+
+# ---------- 文字 ----------
+def lyric_png(line: str, accent, path: Path):
+    im, d = R.rgba_canvas()
+    text, mask = plain(line), highlight_mask(line)
+    lines = R.balanced_wrap(text, 11)
+    f = R.font(84, "Black")
+    lh = int(84 * 1.3)
+    y = 1160 - (len(lines) - 1) * lh // 2
+    k = 0  # text 中の位置
+    for row in lines:
+        x = (R.W - d.textlength(row, font=f)) / 2
+        for ch in row:
+            while k < len(text) and text[k] != ch:  # 折り返しで落ちた空白などを読み飛ばす
+                k += 1
+            hl = k < len(mask) and mask[k]
+            d.text((x, y), ch, font=f, fill=(accent if hl else (255, 255, 255)) + (255,),
+                   stroke_width=10, stroke_fill=(0, 0, 0))
+            x += d.textlength(ch, font=f)
+            k += 1
+        y += lh
+    im.save(path)
+
+
+# ---------- 映像 ----------
+def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, fpb: int,
+                spans: list[tuple[float, float]]) -> Path:
+    accent = theme[2]
+    beat_s = fpb / R.FPS
+    frames = bars * 4 * fpb
+    dur = frames / R.FPS
+    R.header_png(ep, accent, idx, total, td / f"h{idx}.png")
+    R.keyword_png(sc.get("big", ""), accent, td / f"k{idx}.png")
+    lyr = []
+    for j, line in enumerate(sc["lines"]):
+        p = td / f"l{idx}_{j}.png"
+        lyric_png(line, accent, p)
+        lyr.append(p)
+
+    bg = R.find_background(sc.get("bg", ""), used, sc.get("photo", ""))
+    pulse = f"(1+0.025*exp(-mod(on,{fpb})/3))"   # 拍頭で一瞬ズーム
+    inputs: list = []
+    if bg and bg.kind == "video":
+        credits.append(bg.credit)
+        inputs += ["-stream_loop", "-1", "-i", bg.path]
+        base = (f"[0:v]fps={R.FPS},scale={R.W}:{R.H}:force_original_aspect_ratio=increase,"
+                f"crop={R.W}:{R.H},setsar=1,eq=brightness=-0.05:saturation=1.1,"
+                f"zoompan=z='{pulse}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={R.W}x{R.H}:fps={R.FPS}[bg]")
+    else:
+        if bg:
+            credits.append(bg.credit)
+            src = bg.path
+        else:
+            src = td / f"g{idx}.png"
+            R.gradient_png(theme, src)
+        sign = 1 if idx % 2 == 0 else -1
+        inputs += ["-loop", "1", "-framerate", R.FPS, "-i", src]
+        base = (f"[0:v]scale={int(R.W*1.5)}:{int(R.H*1.5)}:force_original_aspect_ratio=increase,"
+                f"crop={int(R.W*1.5)}:{int(R.H*1.5)},setsar=1,eq=brightness=-0.05:saturation=1.1,"
+                f"zoompan=z='(1.0+0.10*on/{frames})*{pulse}':"
+                f"x='(iw-iw/zoom)/2+{sign}*(iw-iw/zoom)/2*(on/{frames}-0.5)':"
+                f"y='(ih-ih/zoom)/2':d=1:s={R.W}x{R.H}:fps={R.FPS}[bg]")
+    inputs += ["-loop", "1", "-i", td / f"h{idx}.png", "-loop", "1", "-i", td / f"k{idx}.png"]
+    for p in lyr:
+        inputs += ["-loop", "1", "-i", p]
+    fl = [base,
+          "[2:v]format=rgba,fade=in:st=0:d=0.2:alpha=1[kw]",
+          "[bg][1:v]overlay=0:0[v0]",
+          f"[v0][kw]overlay=x=0:y='if(lt(t,0.2),50*(1-t/0.2),0)'[v1]"]
+    last = "v1"
+    for j, (a, b) in enumerate(spans):
+        # 行が出る瞬間に下から跳ねる
+        fl.append(f"[{last}][{3 + j}:v]overlay=x=0:y='if(lt(t-{a:.3f},0.12),36*(1-(t-{a:.3f})/0.12),0)'"
+                  f":enable='between(t,{a:.3f},{b - 0.001:.3f})'[c{j}]")
+        last = f"c{j}"
+    # 拍頭で白く一瞬フラッシュ(小節頭のみ)
+    fl.append(f"[{last}]eq=brightness='0.06*exp(-mod(n,{4 * fpb})/2)':eval=frame,format=yuv420p[out]")
+    out = td / f"s{idx}.mp4"
+    R.ffmpeg(*inputs, "-filter_complex", ";".join(fl), "-map", "[out]", "-frames:v", frames,
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-r", R.FPS, "-an", out)
+    return out
+
+
+def render_rap(ep: dict, ep_path: Path, out_dir: Path) -> Path:
+    theme = R.THEMES[int(ep.get("id", 0)) % len(R.THEMES)]
+    fpb = frames_per_beat(ep.get("bpm", 90))
+    bar = 4 * fpb / R.FPS
+    bpm = 60.0 * R.FPS / fpb
+    all_lines = [l for sc in ep["scenes"] for l in sc["lines"]]
+    bars = len(all_lines)
+    out = out_dir / f"{ep_path.stem}.mp4"
+    used: set = set()
+    credits: list[str] = []
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        # 音: ビート + 声
+        voice_wav, beat_wav, mix = td / "voice.wav", td / "beat.wav", td / "mix.m4a"
+        rap_voice(all_lines, bar, voice_wav)
+        sf.write(beat_wav, beatmod.make_beat(bpm, bars + 1, int(ep.get("id", 0))), SR)
+        total = (bars + 1) * bar
+        R.ffmpeg("-i", voice_wav, "-i", beat_wav, "-filter_complex",
+                 "[0:a]highpass=f=90,acompressor=threshold=-18dB:ratio=4:attack=5:release=80,"
+                 "aecho=0.8:0.4:70:0.12,volume=1.6,asplit=2[vo1][vo2];"
+                 "[1:a]volume=0.42[b];"
+                 "[b][vo1]sidechaincompress=threshold=0.05:ratio=3:attack=10:release=200[bd];"
+                 "[bd][vo2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.2:LRA=9,"
+                 f"afade=t=out:st={total - 0.6:.3f}:d=0.6[a]",
+                 "-map", "[a]", "-t", f"{total:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", SR, "-ac", 2, mix)
+        # 映像: シーンごと(小節単位)
+        parts, k = [], 0
+        for i, sc in enumerate(ep["scenes"]):
+            n = len(sc["lines"])
+            spans = [(j * bar, (j + 1) * bar) for j in range(n)]
+            parts.append(scene_video(ep, sc, i, len(ep["scenes"]), theme, td, used, credits, n, fpb, spans))
+            k += n
+        # 最後の1小節: ビートの締め。最後のシーンの最終フレームを伸ばす代わりに同じシーン画像を使う
+        lst = td / "list.txt"
+        lst.write_text("".join(f"file '{p}'\n" for p in parts))
+        video = td / "video.mp4"
+        R.ffmpeg("-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video)
+        R.ffmpeg("-i", video, "-i", mix, "-filter_complex",
+                 f"[0:v]tpad=stop_mode=clone:stop_duration={bar:.3f}[v]",
+                 "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                 "-c:a", "copy", "-shortest", "-movflags", "+faststart", out)
+    if tts.credit():
+        credits.append(tts.credit())
+    uniq = list(dict.fromkeys(credits))
+    out.with_suffix(".credits.txt").write_text("\n".join(uniq) + ("\n" if uniq else ""), encoding="utf-8")
+    dur = float(subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)]))
+    if dur > 59:
+        raise SystemExit(f"{out}: {dur:.1f}秒。ショートは60秒以内に収めてください")
+    print(f"rendered RAP {out} ({dur:.1f}s, {bars} bars @ {bpm:.0f}bpm)")
+    return out

@@ -1,60 +1,85 @@
 {
   "id": 2,
-  "series": "1分でわかる「なぜ？」",
+  "series": "ラップでわかる「なぜ？」",
   "hook_title": "空は青いのに夕焼けはなぜ赤い？",
-  "title": "空が青いのに夕焼けが赤くなる理由 #雑学 #shorts",
-  "description": "昼の空は青いのに、夕方になると赤くなるのはなぜ？カギは「レイリー散乱」と光が通る距離です。\n\n参考: NASA Space Place \"Why Is the Sky Blue?\"\n\n#雑学 #科学 #空 #なぜシリーズ\n\n背景映像: Pexels",
+  "title": "空が青いのに夕焼けが赤い理由をラップで #雑学 #shorts",
+  "description": "昼の空は青いのに、夕方になると赤くなるのはなぜ？カギは「レイリー散乱」と光が通る距離です。\n\n参考: NASA Space Place \"Why Is the Sky Blue?\"\n\n#雑学 #科学 #空 #なぜシリーズ",
   "tags": [
     "雑学",
     "豆知識",
     "空",
     "夕焼け",
     "科学",
-    "なぜ"
+    "なぜ",
+    "ラップ",
+    "雑学ラップ"
   ],
   "scenes": [
     {
       "big": "青→赤？",
-      "say": "昼の空は青いのに、夕焼けはなぜ赤いのでしょう。",
-      "bg": "blue sky clouds",
-      "photo": "pexels:11208875"
+      "bg": "sunset sky",
+      "photo": "pexels:11208875",
+      "lines": [
+        "昼の空は まっさおな{青}",
+        "なのに夕焼け なぜ{赤}？"
+      ]
     },
     {
       "big": "光は7色",
-      "say": "太陽の光は、いろいろな色がまざった白い光です。",
-      "bg": "sunlight through clouds",
-      "photo": "pexels:2908983"
+      "bg": "clouds sunlight",
+      "photo": "pexels:2908983",
+      "lines": [
+        "太陽の光は {白い光}",
+        "いろんな色が {混ざり合い}"
+      ]
     },
     {
       "big": "青は散らばる",
-      "say": "空気の分子にぶつかると、波長の短い青い光ほど、強く四方に散らばります。これがレイリー散乱。",
-      "source": "NASA Space Place",
-      "bg": "blue sky timelapse",
-      "photo": "pexels:231009"
+      "bg": "blue sky clouds",
+      "photo": "pexels:231009",
+      "lines": [
+        "空気にぶつかり 青が{散らばる}",
+        "これがレイリー散乱 {わかる}？"
+      ],
+      "source": "NASA Space Place"
     },
     {
       "big": "だから青空",
-      "say": "散らばった青い光が空いっぱいから目に届くので、空は青く見えます。",
-      "bg": "clear blue sky",
-      "photo": "pexels:5368603"
+      "bg": "blue sky",
+      "photo": "pexels:5368603",
+      "lines": [
+        "散った青が 空いっぱいに{広がる}",
+        "だから昼間は 青く{見える}"
+      ]
     },
     {
       "big": "夕方は遠回り",
-      "say": "夕方は太陽が低く、光が空気の中を通る距離がずっと長くなります。",
-      "bg": "sunset sky timelapse",
-      "photo": "pexels:1885795"
+      "bg": "red sky clouds",
+      "photo": "pexels:1885795",
+      "lines": [
+        "夕方は太陽が {低い位置}",
+        "光が通る空気が {長い道}"
+      ]
     },
     {
       "big": "赤だけ残る",
-      "say": "その間に青い光は途中で散らばりきって、届くのは赤やオレンジの光だけ。だから夕焼けは赤いんです。",
       "bg": "red sunset",
-      "photo": "pexels:19988992"
+      "photo": "pexels:19988992",
+      "lines": [
+        "途中で青は {散りきって}",
+        "届く赤とオレンジ それが{夕焼け}"
+      ]
     },
     {
       "big": "フォロー",
-      "say": "毎日一つ、なぜを解決。フォローして明日の答えもチェックしてね。",
-      "bg": "sunset ocean",
-      "photo": "pexels:11208875"
+      "bg": "sunset",
+      "photo": "pexels:11208875",
+      "lines": [
+        "毎日ひとつ なぜを{解決}",
+        "フォローして 次も{チェック}"
+      ]
     }
-  ]
+  ],
+  "format": "rap",
+  "bpm": 90
 }

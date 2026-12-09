@@ -14,6 +14,12 @@ concurrency: youtube-shorts
 jobs:
   render-upload:
     runs-on: ubuntu-latest
+    services:
+      # 人間に近い声: VOICEVOX公式エンジン (クレジット「VOICEVOX:キャラ名」は説明欄に自動追記)
+      voicevox:
+        image: voicevox/voicevox_engine:cpu-latest
+        ports:
+          - 50021:50021
     defaults:
       run:
         working-directory: youtube-shorts-auto
@@ -28,7 +34,10 @@ jobs:
         id: render
         env:
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          VOICEVOX_URL: http://localhost:50021
+          VOICEVOX_SPEAKER: ${{ vars.VOICEVOX_SPEAKER || '青山龍星/ノーマル' }}
         run: |
+          for i in $(seq 1 60); do curl -sf http://localhost:50021/version && break; sleep 2; done
           python - <<'PY' > todo.txt
           import json, pathlib
           s = pathlib.Path(".state/uploaded.json")
@@ -42,7 +51,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: shorts
-          path: youtube-shorts-auto/out/*.mp4
+          path: |
+            youtube-shorts-auto/out/*.mp4
+            youtube-shorts-auto/out/*.credits.txt
           if-no-files-found: ignore
       - name: Upload to YouTube
         env:

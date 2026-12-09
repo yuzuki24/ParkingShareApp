@@ -1,0 +1,5 @@
+pyopenjtalk-plus
+numpy
+soundfile
+pillow
+requests

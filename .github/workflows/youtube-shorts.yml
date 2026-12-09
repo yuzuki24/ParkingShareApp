@@ -1,0 +1,61 @@
+name: youtube-shorts
+
+on:
+  push:
+    branches: [claude/youtube-video-summary-no371e]
+    paths: ["youtube-shorts-auto/episodes/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: youtube-shorts
+
+jobs:
+  render-upload:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: youtube-shorts-auto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: pip install -r requirements.txt
+      - name: Render episodes not yet uploaded
+        id: render
+        run: |
+          python - <<'PY' > todo.txt
+          import json, pathlib
+          s = pathlib.Path(".state/uploaded.json")
+          done = json.loads(s.read_text()) if s.exists() else {}
+          for p in sorted(pathlib.Path("episodes").glob("*.json")):
+              if p.name not in done:
+                  print(p)
+          PY
+          cat todo.txt
+          if [ -s todo.txt ]; then python src/render.py $(cat todo.txt) --out out; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shorts
+          path: youtube-shorts-auto/out/*.mp4
+          if-no-files-found: ignore
+      - name: Upload to YouTube
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_PRIVACY: ${{ vars.YT_PRIVACY || 'private' }}
+        run: |
+          if [ -z "$YT_REFRESH_TOKEN" ]; then echo "::warning::YouTube secrets not set; skipped upload"; exit 0; fi
+          args=""
+          for e in $(cat todo.txt); do args="$args $e out/$(basename "$e" .json).mp4"; done
+          [ -n "$args" ] && python src/upload.py $args
+      - name: Save upload state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .state/uploaded.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Record uploaded shorts [skip ci]" && git push)

@@ -22,7 +22,20 @@ SR = 48000
 URL = os.environ.get("VOICEVOX_URL", "").rstrip("/")
 # "キャラ名/スタイル名"。既定は若々しくエネルギッシュな男性声
 SPEAKER = os.environ.get("VOICEVOX_SPEAKER", "玄野武宏/ノーマル")
+# イケボ調整: 声の高さ(マイナスで低く太く)と抑揚の強さ
+PITCH = float(os.environ.get("VOICEVOX_PITCH", "-0.03"))
+INTONATION = float(os.environ.get("VOICEVOX_INTONATION", "1.25"))
 _speaker_id: int | None = None
+
+
+def set_speaker(spec: str, pitch: float | None = None, intonation: float | None = None):
+    """声を切り替える(サンプル比較用)。"""
+    global SPEAKER, _speaker_id, PITCH, INTONATION
+    SPEAKER, _speaker_id = spec, None
+    if pitch is not None:
+        PITCH = pitch
+    if intonation is not None:
+        INTONATION = intonation
 
 
 def backend() -> str:
@@ -65,7 +78,7 @@ def synth(text: str, speed: float = 1.0, pitch: float = 0.0, intonation: float =
         return x
     sid = _sid()
     q = json.loads(_post("/audio_query", {"text": text, "speaker": sid}))
-    q.update(speedScale=speed, pitchScale=pitch, intonationScale=intonation,
+    q.update(speedScale=speed, pitchScale=PITCH + pitch, intonationScale=intonation,
              prePhonemeLength=0.03, postPhonemeLength=0.05, outputSamplingRate=SR, outputStereo=False)
     wav = _post("/synthesis", {"speaker": sid}, json.dumps(q).encode())
     x, sr = sf.read(io.BytesIO(wav), dtype="int16")

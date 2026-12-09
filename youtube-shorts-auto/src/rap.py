@@ -56,11 +56,11 @@ def rap_voice(lines: list[str], bar: float, wav: Path) -> list[tuple[float, floa
     for i, line in enumerate(lines):
         text = plain(line)
         pitch = 0.04 if i % 2 else 0.0          # 行ごとに少し上げ下げしてフロウを付ける
-        x = tts.synth(text, 1.1, pitch, 1.3)
+        x = tts.synth(text, 1.1, pitch, tts.INTONATION)
         need = (len(x) / SR) / (bar * FIT) * 1.1
         speed = float(np.clip(need, SPEED_MIN, SPEED_MAX))
         if abs(speed - 1.1) > 0.02:
-            x = tts.synth(text, speed, pitch, 1.3)
+            x = tts.synth(text, speed, pitch, tts.INTONATION)
         dur = len(x) / SR
         if dur > bar * 0.98:
             print(f"  ! 行が長すぎます({dur:.2f}s > 小節{bar:.2f}s): {text}")
@@ -154,6 +154,26 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
     return out
 
 
+def mix_audio(voice_wav: Path, beat_wav: Path, total: float, out: Path):
+    """ボーカル処理とビートのミックス。
+    低域カット→こもり除去→胸の響き(イケボの太さ)→輪郭→コンプ→軽い歪み→左右ダブル→短い残響、
+    声が出ている間はビートを自動で下げる。"""
+    R.ffmpeg("-i", voice_wav, "-i", beat_wav, "-filter_complex",
+             "[0:a]highpass=f=80,equalizer=f=140:t=q:w=1.0:g=2.5,equalizer=f=320:t=q:w=1.2:g=-3,"
+             "equalizer=f=3000:t=q:w=1.0:g=3.5,equalizer=f=9000:t=h:w=2000:g=2,deesser=i=0.4,"
+             "acompressor=threshold=-20dB:ratio=5:attack=3:release=60:makeup=4,"
+             "asoftclip=type=tanh:param=0.9,asplit=3[m][dl][dr];"
+             "[dl]adelay=17,volume=0.30[l];[dr]adelay=29,volume=0.30[r];"
+             "[m][l][r]join=inputs=3:channel_layout=3.0:map=0.0-FC|1.0-FL|2.0-FR,"
+             "pan=stereo|FL=0.8*FC+FL|FR=0.8*FC+FR,"
+             "aecho=0.85:0.35:45|90:0.12|0.07,volume=1.7,asplit=2[vo1][vo2];"
+             "[1:a]aformat=channel_layouts=stereo,volume=0.36[b];"
+             "[b][vo1]sidechaincompress=threshold=0.04:ratio=4:attack=8:release=180[bd];"
+             "[bd][vo2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.2:LRA=9,"
+             f"afade=t=out:st={total - 0.6:.3f}:d=0.6[a]",
+             "-map", "[a]", "-t", f"{total:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", SR, "-ac", 2, out)
+
+
 def render_rap(ep: dict, ep_path: Path, out_dir: Path) -> Path:
     theme = R.THEMES[int(ep.get("id", 0)) % len(R.THEMES)]
     fpb = frames_per_beat(ep.get("bpm", 90))
@@ -171,21 +191,7 @@ def render_rap(ep: dict, ep_path: Path, out_dir: Path) -> Path:
         rap_voice(all_lines, bar, voice_wav)
         sf.write(beat_wav, beatmod.make_beat(bpm, bars + 1, int(ep.get("id", 0))), SR)
         total = (bars + 1) * bar
-        R.ffmpeg("-i", voice_wav, "-i", beat_wav, "-filter_complex",
-                 # ボーカル: 低域カット→こもり除去→輪郭強調→コンプ→軽い歪み→左右ダブル→短い残響
-                 "[0:a]highpass=f=95,equalizer=f=280:t=q:w=1.2:g=-3,equalizer=f=3200:t=q:w=1.0:g=4,"
-                 "equalizer=f=9000:t=h:w=2000:g=2,"
-                 "acompressor=threshold=-20dB:ratio=5:attack=3:release=60:makeup=4,"
-                 "asoftclip=type=tanh:param=0.9,asplit=3[m][dl][dr];"
-                 "[dl]adelay=17,volume=0.32[l];[dr]adelay=29,volume=0.32[r];"
-                 "[m][l][r]join=inputs=3:channel_layout=3.0:map=0.0-FC|1.0-FL|2.0-FR,"
-                 "pan=stereo|FL=0.8*FC+FL|FR=0.8*FC+FR,"
-                 "aecho=0.85:0.35:45|90:0.12|0.07,volume=1.7,asplit=2[vo1][vo2];"
-                 "[1:a]aformat=channel_layouts=stereo,volume=0.36[b];"
-                 "[b][vo1]sidechaincompress=threshold=0.04:ratio=4:attack=8:release=180[bd];"
-                 "[bd][vo2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.2:LRA=9,"
-                 f"afade=t=out:st={total - 0.6:.3f}:d=0.6[a]",
-                 "-map", "[a]", "-t", f"{total:.3f}", "-c:a", "aac", "-b:a", "192k", "-ar", SR, "-ac", 2, mix)
+        mix_audio(voice_wav, beat_wav, total, mix)
         # 映像: シーンごと(小節単位)
         parts, k = [], 0
         for i, sc in enumerate(ep["scenes"]):

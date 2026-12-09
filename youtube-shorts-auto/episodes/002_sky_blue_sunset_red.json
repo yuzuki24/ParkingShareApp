@@ -16,38 +16,45 @@
     {
       "big": "青→赤？",
       "say": "昼の空は青いのに、夕焼けはなぜ赤いのでしょう。",
-      "bg": "blue sky clouds"
+      "bg": "blue sky clouds",
+      "photo": "pexels:11208875"
     },
     {
       "big": "光は7色",
       "say": "太陽の光は、いろいろな色がまざった白い光です。",
-      "bg": "sunlight through clouds"
+      "bg": "sunlight through clouds",
+      "photo": "pexels:2908983"
     },
     {
       "big": "青は散らばる",
       "say": "空気の分子にぶつかると、波長の短い青い光ほど、強く四方に散らばります。これがレイリー散乱。",
       "source": "NASA Space Place",
-      "bg": "blue sky timelapse"
+      "bg": "blue sky timelapse",
+      "photo": "pexels:231009"
     },
     {
       "big": "だから青空",
       "say": "散らばった青い光が空いっぱいから目に届くので、空は青く見えます。",
-      "bg": "clear blue sky"
+      "bg": "clear blue sky",
+      "photo": "pexels:5368603"
     },
     {
       "big": "夕方は遠回り",
       "say": "夕方は太陽が低く、光が空気の中を通る距離がずっと長くなります。",
-      "bg": "sunset sky timelapse"
+      "bg": "sunset sky timelapse",
+      "photo": "pexels:1885795"
     },
     {
       "big": "赤だけ残る",
       "say": "その間に青い光は途中で散らばりきって、届くのは赤やオレンジの光だけ。だから夕焼けは赤いんです。",
-      "bg": "red sunset"
+      "bg": "red sunset",
+      "photo": "pexels:19988992"
     },
     {
       "big": "フォロー",
       "say": "毎日一つ、なぜを解決。フォローして明日の答えもチェックしてね。",
-      "bg": "sunset ocean"
+      "bg": "sunset ocean",
+      "photo": "pexels:11208875"
     }
   ]
 }

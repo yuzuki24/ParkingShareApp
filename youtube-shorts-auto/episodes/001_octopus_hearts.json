@@ -16,38 +16,45 @@
     {
       "big": "心臓×3",
       "say": "タコには、心臓が三つあります。いったい、なぜでしょうか。",
-      "bg": "octopus underwater"
+      "bg": "octopus underwater",
+      "photo": "pexels:3046629"
     },
     {
       "big": "エラ心臓×2",
       "say": "まず二つは、エラ心臓。左右のエラに血液を押し出す、エラ専用のポンプです。",
-      "bg": "octopus close up"
+      "bg": "octopus close up",
+      "photo": "pexels:36748821"
     },
     {
       "big": "体心臓×1",
       "say": "残りの一つが体心臓。酸素をたっぷり含んだ血液を、全身に送ります。",
-      "bg": "octopus swimming"
+      "bg": "octopus swimming",
+      "photo": "pexels:5986729"
     },
     {
       "big": "青い血",
       "say": "タコの血は、銅をふくむヘモシアニンのせいで青色。酸素を運ぶ力が弱いので、ポンプを増やして補っているんです。",
-      "bg": "blue water underwater"
+      "bg": "blue water underwater",
+      "photo": "pexels:9652994"
     },
     {
       "big": "泳ぐと停止",
       "say": "さらに驚くのは、泳いでいる間、体心臓がほぼ止まってしまうこと。",
       "source": "Wells (1983)",
-      "bg": "octopus swimming ocean"
+      "bg": "octopus swimming ocean",
+      "photo": "pexels:4618224"
     },
     {
       "big": "だから歩く",
       "say": "泳ぐとすぐ疲れるので、タコはふだん海底を歩いて移動するのが好きなんです。",
-      "bg": "octopus crawling seabed"
+      "bg": "octopus crawling seabed",
+      "photo": "pexels:9718224"
     },
     {
       "big": "フォロー",
       "say": "毎日一つ、なぜを解決。フォローして明日の答えもチェックしてね。",
-      "bg": "coral reef fish"
+      "bg": "coral reef fish",
+      "photo": "pexels:17652296"
     }
   ]
 }

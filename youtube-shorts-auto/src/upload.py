@@ -35,10 +35,14 @@ def access_token() -> str:
 
 def upload(ep_path: Path, video: Path, token: str) -> str:
     ep = json.loads(ep_path.read_text(encoding="utf-8"))
+    desc = ep["description"].replace("\n\n背景映像: Pexels", "")
+    credits = video.with_suffix(".credits.txt")
+    if credits.exists() and credits.read_text(encoding="utf-8").strip():
+        desc += "\n\n映像・写真クレジット:\n" + credits.read_text(encoding="utf-8").strip()
     meta = {
         "snippet": {
             "title": ep["title"][:100],
-            "description": ep["description"][:5000],
+            "description": desc[:5000],
             "tags": ep.get("tags", []),
             "categoryId": "27",  # Education
             "defaultLanguage": "ja",

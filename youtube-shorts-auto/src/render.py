@@ -17,8 +17,11 @@ import shutil
 import subprocess
 import tempfile
 import textwrap
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -213,8 +216,46 @@ def tts_scene(phrases: list[str], wav: Path) -> list[tuple[float, float]]:
     return spans
 
 
-# ---------- 背景素材 (Pexels) ----------
-def pexels_video(query: str, min_dur: float, used: set[int]) -> Path | None:
+# ---------- 背景素材 ----------
+# 優先順: Pexels動画(要キー) → 台本指定の写真(pexels:ID, キー不要) → Wikimedia Commons動画/写真 → グラデーション
+# 写真はゆっくりズーム＋パン(ケン・バーンズ)で動かす
+UA = "ShortsRenderer/1.0 (educational science shorts; contact via repository)"
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+# 動画全体に継承義務が及ばないよう、帰属表示だけで使えるライセンスに限定(CC BY-SA は使わない)
+OK_LICENSE = re.compile(r"^(cc0|public domain|pd|cc by \d|cc-by-\d|cc by\s*$)", re.I)
+
+
+@dataclass
+class Bg:
+    path: Path
+    kind: str      # video / photo
+    credit: str
+
+
+def _get(url: str, params: dict | None = None, headers: dict | None = None, tries: int = 4):
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
+            return urllib.request.urlopen(req, timeout=60)
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 503) and i < tries - 1:
+                time.sleep(5 * (i + 1))
+                continue
+            raise
+
+
+def _download(url: str, dst: Path, headers: dict | None = None) -> Path:
+    if not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        with _get(url, headers=headers) as r, open(dst.with_suffix(".part"), "wb") as f:
+            shutil.copyfileobj(r, f)
+        dst.with_suffix(".part").rename(dst)
+    return dst
+
+
+def pexels_video(query: str, used: set) -> Bg | None:
     key = os.environ.get("PEXELS_API_KEY")
     if not key or not query:
         return None
@@ -222,34 +263,98 @@ def pexels_video(query: str, min_dur: float, used: set[int]) -> Path | None:
         qs = {"query": query, "per_page": 15, "size": "medium"}
         if orientation:
             qs["orientation"] = orientation
-        req = urllib.request.Request(
-            "https://api.pexels.com/videos/search?" + urllib.parse.urlencode(qs),
-            headers={"Authorization": key, "User-Agent": "shorts-renderer"})
         try:
-            data = json.load(urllib.request.urlopen(req, timeout=30))
+            data = json.load(_get("https://api.pexels.com/videos/search", qs, {"Authorization": key}))
         except Exception as e:
             print(f"  pexels search failed ({query}): {e}")
             return None
         for v in data.get("videos", []):
-            if v["id"] in used or v.get("duration", 0) < 3:
+            if ("pexels", v["id"]) in used or v.get("duration", 0) < 3:
                 continue
             files = [f for f in v["video_files"]
                      if f.get("file_type") == "video/mp4" and f.get("height") and f.get("width")]
-            # 縦長で、高さ1920前後に近いものを優先(大きすぎるファイルは避ける)
             files.sort(key=lambda f: (f["height"] < f["width"], abs(f["height"] - 1920)))
             if not files:
                 continue
-            dst = CACHE / "footage" / f"{v['id']}.mp4"
-            if not dst.exists():
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                try:
-                    urllib.request.urlretrieve(files[0]["link"], dst)
-                except Exception as e:
-                    print(f"  download failed {v['id']}: {e}")
-                    continue
-            used.add(v["id"])
-            print(f"  bg '{query}' -> pexels #{v['id']} ({v.get('user', {}).get('name', '')})")
-            return dst
+            try:
+                dst = _download(files[0]["link"], CACHE / "pexels" / f"{v['id']}.mp4")
+            except Exception as e:
+                print(f"  download failed {v['id']}: {e}")
+                continue
+            used.add(("pexels", v["id"]))
+            return Bg(dst, "video", f"{v.get('user', {}).get('name', '')} / Pexels")
+    return None
+
+
+def _strip_html(s: str) -> str:
+    return re.sub(r"<[^>]+>", "", s or "").strip()
+
+
+def commons_media(query: str, used: set) -> Bg | None:
+    if not query:
+        return None
+    for kind, filt in (("video", "filetype:video"), ("photo", "filetype:bitmap")):
+        params = {
+            "action": "query", "format": "json", "formatversion": 2, "maxlag": 5,
+            "generator": "search", "gsrnamespace": 6, "gsrlimit": 20,
+            "gsrsearch": f"{query} {filt}",
+            "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata",
+            "iiextmetadatafilter": "LicenseShortName|Artist|Credit",
+        }
+        if kind == "photo":
+            params["iiurlwidth"] = 2400   # 大きすぎる原寸ではなく縮小版を取得
+        try:
+            pages = json.load(_get(COMMONS_API, params)).get("query", {}).get("pages", [])
+        except Exception as e:
+            print(f"  commons search failed ({query}): {e}")
+            return None
+        pages.sort(key=lambda p: p.get("index", 99))
+        for p in pages:
+            ii = (p.get("imageinfo") or [{}])[0]
+            meta = ii.get("extmetadata", {})
+            lic = _strip_html(meta.get("LicenseShortName", {}).get("value", ""))
+            if not OK_LICENSE.match(lic) or ("commons", p["pageid"]) in used:
+                continue
+            w, h = ii.get("width", 0), ii.get("height", 0)
+            if kind == "video" and (h < 720 or not ii.get("mime", "").startswith(("video/", "application/ogg"))):
+                continue
+            if kind == "photo" and (min(w, h) < 1200 or ii.get("mime") not in ("image/jpeg", "image/png")):
+                continue
+            url = ii.get("thumburl") if kind == "photo" else ii["url"]
+            ext = Path(urllib.parse.urlparse(url).path).suffix or ".bin"
+            try:
+                dst = _download(url, CACHE / "commons" / f"{p['pageid']}{ext}")
+            except Exception as e:
+                print(f"  download failed {p['title']}: {e}")
+                continue
+            used.add(("commons", p["pageid"]))
+            artist = _strip_html(meta.get("Artist", {}).get("value", "")) or "Unknown"
+            title = p["title"].removeprefix("File:")
+            return Bg(dst, kind, f"{title} — {artist} ({lic}) / Wikimedia Commons")
+    return None
+
+
+def pinned_photo(ref: str) -> Bg | None:
+    """台本で指定した写真 (例 "pexels:3046629")。キー不要で images.pexels.com から取得。"""
+    if not ref or not ref.startswith("pexels:"):
+        return None
+    pid = ref.split(":", 1)[1]
+    url = f"https://images.pexels.com/photos/{pid}/pexels-photo-{pid}.jpeg?auto=compress&cs=tinysrgb&w=2400"
+    try:
+        dst = _download(url, CACHE / "pexels" / f"photo_{pid}.jpg")
+    except Exception as e:
+        print(f"  photo {ref} failed: {e}")
+        return None
+    return Bg(dst, "photo", f"Photo: https://www.pexels.com/photo/{pid}/")
+
+
+def find_background(query: str, used: set, photo: str = "") -> Bg | None:
+    for fn in (pexels_video, lambda q, u: pinned_photo(photo), commons_media):
+        bg = fn(query, used)
+        if bg:
+            print(f"  bg '{query}' -> {bg.kind}: {bg.credit}")
+            return bg
+    print(f"  bg '{query}' -> not found (gradient)")
     return None
 
 
@@ -265,7 +370,7 @@ def ffmpeg(*args):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *map(str, args)], check=True)
 
 
-def render_scene(ep, sc, idx, total, theme, td: Path, used: set[int]) -> Path:
+def render_scene(ep, sc, idx, total, theme, td: Path, used: set, credits: list) -> Path:
     accent = theme[2]
     phrases = split_phrases(sc["say"])
     wav = td / f"s{idx}.wav"
@@ -280,13 +385,25 @@ def render_scene(ep, sc, idx, total, theme, td: Path, used: set[int]) -> Path:
         caption_png(p, cp)
         caps.append(cp)
 
-    bg = pexels_video(sc.get("bg", ""), dur, used)
+    bg = find_background(sc.get("bg", ""), used, sc.get("photo", ""))
+    cover = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
+    frames = int(dur * FPS) + 1
     inputs: list = []
-    if bg:
-        inputs += ["-stream_loop", "-1", "-i", bg]
-        base = (f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-                f"setsar=1,fps={FPS},eq=brightness=-0.06:saturation=1.08,"
+    if bg and bg.kind == "video":
+        credits.append(bg.credit)
+        inputs += ["-stream_loop", "-1", "-i", bg.path]
+        base = (f"[0:v]fps={FPS},{cover},eq=brightness=-0.05:saturation=1.08,"
                 f"zoompan=z='1+0.0006*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS}[bg]")
+    elif bg and bg.kind == "photo":
+        credits.append(bg.credit)
+        # ケン・バーンズ: 写真をゆっくりズームしながら横に流す(シーンごとに向きを交互に)
+        sign = 1 if idx % 2 == 0 else -1
+        inputs += ["-loop", "1", "-framerate", FPS, "-i", bg.path]
+        base = (f"[0:v]scale={int(W*1.5)}:{int(H*1.5)}:force_original_aspect_ratio=increase,"
+                f"crop={int(W*1.5)}:{int(H*1.5)},setsar=1,eq=brightness=-0.04:saturation=1.06,"
+                f"zoompan=z='1.0+0.10*on/{frames}':"
+                f"x='(iw-iw/zoom)/2+{sign}*(iw-iw/zoom)/2*(on/{frames}-0.5)':"
+                f"y='(ih-ih/zoom)/2':d=1:s={W}x{H}:fps={FPS}[bg]")
     else:
         g = td / f"g{idx}.png"
         gradient_png(theme, g)
@@ -322,10 +439,11 @@ def render(ep_path: Path, out_dir: Path) -> Path:
     theme = THEMES[int(ep.get("id", 0)) % len(THEMES)]
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{ep_path.stem}.mp4"
-    used: set[int] = set()
+    used: set = set()
+    credits: list[str] = []
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
-        parts = [render_scene(ep, sc, i, len(ep["scenes"]), theme, td, used)
+        parts = [render_scene(ep, sc, i, len(ep["scenes"]), theme, td, used, credits)
                  for i, sc in enumerate(ep["scenes"])]
         lst = td / "list.txt"
         lst.write_text("".join(f"file '{p}'\n" for p in parts))
@@ -343,7 +461,10 @@ def render(ep_path: Path, out_dir: Path) -> Path:
         ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)]))
     if dur > 59:
         raise SystemExit(f"{out}: {dur:.1f}秒。ショートは60秒以内に収めてください")
-    print(f"rendered {out} ({dur:.1f}s, real footage: {len(used)}/{len(ep['scenes'])} scenes)")
+    # 素材の帰属表示(アップロード時に説明欄へ追記される)
+    uniq = list(dict.fromkeys(credits))
+    out.with_suffix(".credits.txt").write_text("\n".join(uniq) + ("\n" if uniq else ""), encoding="utf-8")
+    print(f"rendered {out} ({dur:.1f}s, real footage: {len(credits)}/{len(ep['scenes'])} scenes)")
     return out
 
 
@@ -355,6 +476,6 @@ if __name__ == "__main__":
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg が必要です")
     if not os.environ.get("PEXELS_API_KEY"):
-        print("PEXELS_API_KEY 未設定: 背景はグラデーションになります")
+        print("PEXELS_API_KEY 未設定: 背景は Wikimedia Commons の素材を使います")
     for e in a.episodes:
         render(e, a.out)

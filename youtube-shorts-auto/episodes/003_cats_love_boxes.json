@@ -16,39 +16,46 @@
     {
       "big": "箱＝最高",
       "say": "猫って、なぜあんなに箱に入りたがるんでしょう。理由は三つあります。",
-      "bg": "cat in box"
+      "bg": "cat in box",
+      "photo": "pexels:7726346"
     },
     {
       "big": "①安心",
       "say": "一つ目は安心感。狭くて囲まれた場所は、敵から身を隠せる安全地帯なんです。",
-      "bg": "cat hiding"
+      "bg": "cat hiding",
+      "photo": "pexels:9823020"
     },
     {
       "big": "ストレス減",
       "say": "保護施設の研究では、隠れ箱をもらった猫は、もらえなかった猫より早くストレスが下がりました。",
       "source": "Vinke et al. (2014)",
-      "bg": "cat in cardboard box"
+      "bg": "cat in cardboard box",
+      "photo": "pexels:36851266"
     },
     {
       "big": "②あたたかい",
       "say": "二つ目は温度。猫が快適な温度は人より高め。段ボールは保温性が高く、ぬくぬくできます。",
-      "bg": "cat sleeping warm"
+      "bg": "cat sleeping warm",
+      "photo": "pexels:32094561"
     },
     {
       "big": "③四角が好き",
       "say": "三つ目。床に描いただけの四角の錯視図形にも、猫が座りに来たという実験があります。",
       "source": "Smith et al. (2021)",
-      "bg": "cat sitting floor"
+      "bg": "cat sitting floor",
+      "photo": "pexels:10264277"
     },
     {
       "big": "囲まれたい",
       "say": "猫にとって大事なのは、囲まれている感じ。箱は、最高の隠れ家なんです。",
-      "bg": "cat in box"
+      "bg": "cat in box",
+      "photo": "pexels:10348922"
     },
     {
       "big": "フォロー",
       "say": "毎日一つ、なぜを解決。フォローして明日の答えもチェックしてね。",
-      "bg": "cute cat"
+      "bg": "cute cat",
+      "photo": "pexels:3389528"
     }
   ]
 }

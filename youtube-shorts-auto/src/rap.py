@@ -244,14 +244,11 @@ def mix_audio(voice_wav: Path, beat_wav: Path, total: float, out: Path):
     低域カット→こもり除去→胸の響き(イケボの太さ)→輪郭→コンプ→軽い歪み→左右ダブル→短い残響、
     声が出ている間はビートを自動で下げる。"""
     R.ffmpeg("-i", voice_wav, "-i", beat_wav, "-filter_complex",
-             "[0:a]highpass=f=80,equalizer=f=140:t=q:w=1.0:g=2.5,equalizer=f=320:t=q:w=1.2:g=-3,"
-             "equalizer=f=3000:t=q:w=1.0:g=3.5,equalizer=f=9000:t=h:w=2000:g=2,deesser=i=0.4,"
-             "acompressor=threshold=-20dB:ratio=5:attack=3:release=60:makeup=4,"
-             "asoftclip=type=tanh:param=0.9,asplit=3[m][dl][dr];"
-             "[dl]adelay=17,volume=0.30[l];[dr]adelay=29,volume=0.30[r];"
-             "[m][l][r]join=inputs=3:channel_layout=3.0:map=0.0-FC|1.0-FL|2.0-FR,"
-             "pan=stereo|FL=0.8*FC+FL|FR=0.8*FC+FR,"
-             "aecho=0.85:0.35:45|90:0.12|0.07,volume=1.7,asplit=2[vo1][vo2];"
+             "[0:a]highpass=f=80,equalizer=f=160:t=q:w=1.0:g=1.5,equalizer=f=320:t=q:w=1.2:g=-2,"
+             "equalizer=f=2800:t=q:w=1.2:g=2.5,equalizer=f=10000:t=h:w=3000:g=1.5,deesser=i=0.3,"
+             "acompressor=threshold=-18dB:ratio=3:attack=8:release=120:makeup=3,"
+             "aformat=channel_layouts=stereo,"
+             "aecho=0.9:0.25:61|113|167:0.06|0.045|0.03,volume=1.6,asplit=2[vo1][vo2];"
              "[1:a]aformat=channel_layouts=stereo,volume=0.36[b];"
              "[b][vo1]sidechaincompress=threshold=0.04:ratio=4:attack=8:release=180[bd];"
              "[bd][vo2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.2:LRA=9,"
@@ -348,14 +345,14 @@ def mora_count(tok: str) -> int:
     return max(1, sum(1 for c in k if c not in SMALL and c not in "、。？！?! 　"))
 
 
-def token_times(text: str, slot: float, kana: list[str]) -> list[tuple[str, float]]:
+def token_times(text: str, starts: list[float], kana: list[str]) -> list[tuple[str, float]]:
     """カラオケ表示用: 文節ごとの歌い出し時刻(小節頭からの秒)。"""
     toks = R.tokens(text)
     out, i = [], 0
     for tok in toks:
         while i < len(kana) and kana[i] == "、":
             i += 1
-        out.append((tok, min(i, len(kana)) * slot))
+        out.append((tok, starts[min(i, len(starts) - 1)]))
         i += mora_count(tok)
     return out
 
@@ -382,7 +379,6 @@ def song_voice(plan: list[dict], beat: float, wav: Path, adlibs: bool) -> None:
             seg_bar[0]["timing"][seg_bar[1]] = [(c, k * beat) for k, c in enumerate(["なぜ", "なぜ", "なぜ", "なぜ"])]
             if sung is not None:
                 put(sung, t0)
-                put(sung, t0 + 0.018, 0.45)        # 重ねて厚く
             else:
                 put(tts.synth("なぜなぜ、なぜなぜ", 1.2), t0)
             continue
@@ -399,14 +395,14 @@ def song_voice(plan: list[dict], beat: float, wav: Path, adlibs: bool) -> None:
         dur = len(x) / SR
         # 韻(行末の {…})に声を重ねて強調
         mask = highlight_mask(line)
-        if any(mask):
+        if any(mask):                              # 韻は少しだけ強く(声は重ねない)
             ratio = sum(mask) / max(1, len(mask))
             tail = int(len(x) * min(0.6, ratio + 0.05))
-            put(x[-tail:], t0 + dur - tail / SR + 0.015, 0.5)
+            put(x[-tail:], t0 + dur - tail / SR, 0.18)
         if sec == "hook":                          # サビの行は高めの声も重ねる
-            r2 = tts.synth_grid(text, beat, bar, pitch + 0.06, tts.INTONATION)
+            r2 = tts.synth_grid(text, beat, bar, pitch + 0.05, tts.INTONATION * 1.1)
             if r2 is not None:
-                put(r2[0], t0 + 0.01, 0.4)
+                put(r2[0], t0, 0.25)
         if adlibs and sec == "verse":
             ad = adlib(ADLIBS[i % len(ADLIBS)])
             if bar - dur - 0.06 >= len(ad) / SR:

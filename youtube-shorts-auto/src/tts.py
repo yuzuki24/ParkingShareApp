@@ -88,36 +88,65 @@ def synth(text: str, speed: float = 1.0, pitch: float = 0.0, intonation: float =
 
 # ---------- ラップのリズム合わせ / 歌 (VOICEVOX のみ) ----------
 def synth_grid(text: str, beat: float, bar: float, pitch: float = 0.0, intonation: float = 1.3,
-               max_fill: float = 0.9, grids=(4, 6, 8)) -> tuple[np.ndarray, float, list[str]] | None:
-    """1モーラ=1音符になるよう発音の長さをビートの細かい刻み(16分/3連/32分)にそろえる。
-    戻り値 (音声, 1音符の長さ秒, 各音符のかな[休符は「、」])。収まらなければ None。"""
+               max_fill: float = 0.88, snap: float = 0.6) -> tuple[np.ndarray, list[float], list[str]] | None:
+    """ビートに乗せたラップの1行を作る(人間らしさ重視)。
+    - モーラの長さは VOICEVOX が付けた自然な長短をそのまま活かし、全体を小節に収まるよう伸縮
+    - 言葉(アクセント句)の頭だけを16分音符の位置へ snap の割合で寄せる → ノリは合うが機械的にならない
+    戻り値 (音声, 各モーラの開始秒, 各モーラのかな[休符は「、」])。"""
     if not URL:
         return None
     sid = _sid()
     q = json.loads(_post("/audio_query", {"text": text, "speaker": sid}))
-    slots = []
-    for ap in q["accent_phrases"]:
-        slots += ap["moras"]
+    aps = q["accent_phrases"]
+    for ap in aps:                                  # 句の間の休みは短めに(ラップは詰める)
         if ap.get("pause_mora"):
-            slots.append(ap["pause_mora"])
-    n = len(slots)
-    for div in grids:
-        slot = beat / div
-        if n * slot <= bar * max_fill:
-            break
-    else:
+            ap["pause_mora"]["vowel_length"] = min(ap["pause_mora"]["vowel_length"], 0.09)
+
+    def mlen(m):
+        return (m.get("consonant_length") or 0.0) + (m.get("vowel_length") or 0.0)
+
+    total = sum(mlen(m) for ap in aps for m in ap["moras"] + ([ap["pause_mora"]] if ap.get("pause_mora") else []))
+    target = bar * max_fill
+    k = float(np.clip(target / total, 0.5, 1.12))   # 長すぎれば縮め、短すぎれば少しだけ伸ばす
+    if total * k > bar * 0.97:
         return None
-    for m in slots:
-        c = min(m.get("consonant_length") or 0.0, slot * 0.45) if m.get("consonant") else 0.0
-        if m.get("consonant"):
-            m["consonant_length"] = c
-        m["vowel_length"] = slot - c
+    for ap in aps:
+        for m in ap["moras"] + ([ap["pause_mora"]] if ap.get("pause_mora") else []):
+            if m.get("consonant_length"):
+                m["consonant_length"] *= k
+            m["vowel_length"] *= k
+    # 句の頭を16分グリッドへ寄せる(直前のモーラの母音で調整)
+    g = beat / 4
+    t, prev = 0.0, None
+    for ap in aps:
+        if prev is not None:
+            want = round(t / g) * g
+            delta = (want - t) * snap
+            v = prev["vowel_length"] + delta
+            if v >= 0.035:
+                prev["vowel_length"] = v
+                t += delta
+        for m in ap["moras"]:
+            t += mlen(m)
+            prev = m
+        if ap.get("pause_mora"):
+            t += mlen(ap["pause_mora"])
+            prev = ap["pause_mora"]
     q.update(speedScale=1.0, pitchScale=PITCH + pitch, intonationScale=intonation,
-             prePhonemeLength=0.0, postPhonemeLength=0.12, outputSamplingRate=SR, outputStereo=False)
+             prePhonemeLength=0.0, postPhonemeLength=0.15, outputSamplingRate=SR, outputStereo=False)
     wav = _post("/synthesis", {"speaker": sid}, json.dumps(q).encode())
     x, sr = sf.read(io.BytesIO(wav), dtype="int16")
-    kana = ["、" if m.get("vowel") == "pau" else m["text"] for m in slots]
-    return x.astype(np.float64), slot, kana
+    starts, kana, t = [], [], 0.0
+    for ap in aps:
+        for m in ap["moras"]:
+            starts.append(t)
+            kana.append(m["text"])
+            t += mlen(m)
+        if ap.get("pause_mora"):
+            starts.append(t)
+            kana.append("、")
+            t += mlen(ap["pause_mora"])
+    return x.astype(np.float64), starts, kana
 
 
 SING_QUERY_SPEAKER = 6000          # 歌の音程・長さを決めるモデル

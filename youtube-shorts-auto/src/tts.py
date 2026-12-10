@@ -88,9 +88,9 @@ def synth(text: str, speed: float = 1.0, pitch: float = 0.0, intonation: float =
 
 # ---------- ラップのリズム合わせ / 歌 (VOICEVOX のみ) ----------
 def synth_grid(text: str, beat: float, bar: float, pitch: float = 0.0, intonation: float = 1.3,
-               max_fill: float = 0.9, grids=(4, 6, 8)) -> tuple[np.ndarray, float] | None:
+               max_fill: float = 0.9, grids=(4, 6, 8)) -> tuple[np.ndarray, float, list[str]] | None:
     """1モーラ=1音符になるよう発音の長さをビートの細かい刻み(16分/3連/32分)にそろえる。
-    戻り値 (音声, 使った1音符の長さ秒)。収まらなければ None。"""
+    戻り値 (音声, 1音符の長さ秒, 各音符のかな[休符は「、」])。収まらなければ None。"""
     if not URL:
         return None
     sid = _sid()
@@ -116,7 +116,8 @@ def synth_grid(text: str, beat: float, bar: float, pitch: float = 0.0, intonatio
              prePhonemeLength=0.0, postPhonemeLength=0.12, outputSamplingRate=SR, outputStereo=False)
     wav = _post("/synthesis", {"speaker": sid}, json.dumps(q).encode())
     x, sr = sf.read(io.BytesIO(wav), dtype="int16")
-    return x.astype(np.float64), slot
+    kana = ["、" if m.get("vowel") == "pau" else m["text"] for m in slots]
+    return x.astype(np.float64), slot, kana
 
 
 SING_QUERY_SPEAKER = 6000          # 歌の音程・長さを決めるモデル

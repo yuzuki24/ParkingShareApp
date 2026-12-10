@@ -116,6 +116,17 @@ def bell(midi: int, n: int):
     return x * env(n, 0.35, 0.003) * 0.10
 
 
+def whoosh(n: int = int(0.45 * SR)):
+    """場面転換の「シュッ」。ノイズを高い方へ動く帯域で絞って音量を山なりに。"""
+    rng = np.random.default_rng(6)
+    x = rng.normal(0, 1, n)
+    t = np.linspace(0, 1, n)
+    hp = x - np.convolve(x, np.ones(12) / 12, mode="same")
+    lp = np.convolve(x, np.ones(4) / 4, mode="same")
+    y = lp * (1 - t) + hp * t
+    return y * np.sin(np.pi * t) ** 2 * 0.28
+
+
 def riser(n: int):
     """ブレイクでせり上がるノイズ(サビ前の盛り上げ)。"""
     rng = np.random.default_rng(5)

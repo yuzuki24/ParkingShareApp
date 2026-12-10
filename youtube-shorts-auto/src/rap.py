@@ -122,20 +122,71 @@ def lyric_png(line: str, accent, path: Path):
     im.save(path)
 
 
+def karaoke_png(line: str, toks: list[str], k: int, accent, path: Path):
+    """k番目の言葉を今歌っている状態の歌詞画像。歌い終えた言葉は白、これからの言葉は半透明。"""
+    im, d = R.rgba_canvas()
+    text = plain(line)
+    owner, ti, used = [], 0, 0
+    for ch in text:                       # 文字→言葉 の対応
+        if ch in " \u3000":
+            owner.append(ti if used else max(0, ti - 1))
+            continue
+        while ti < len(toks) and used >= len(toks[ti].replace(" ", "").replace("\u3000", "")):
+            ti, used = ti + 1, 0
+        owner.append(min(ti, len(toks) - 1))
+        used += 1
+    lines = R.balanced_wrap(text, 11)
+    f = R.font(88, "Black")
+    lh = int(88 * 1.3)
+    y = 1150 - (len(lines) - 1) * lh // 2
+    pos = 0
+    for row in lines:
+        x = (R.W - d.textlength(row, font=f)) / 2
+        for ch in row:
+            while pos < len(text) and text[pos] != ch:
+                pos += 1
+            o = owner[pos] if pos < len(owner) else len(toks)
+            if o < k:
+                col, sw = (255, 255, 255, 255), 10
+            elif o == k:
+                col, sw = accent + (255,), 12
+            else:
+                col, sw = (255, 255, 255, 105), 8
+            d.text((x, y), ch, font=f, fill=col, stroke_width=sw, stroke_fill=(0, 0, 0, 255 if o <= k else 120))
+            x += d.textlength(ch, font=f)
+            pos += 1
+        y += lh
+    im.save(path)
+
+
 # ---------- 映像 ----------
 def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, fpb: int,
-                spans: list[tuple[float, float]], hype: bool = False) -> Path:
+                spans: list[tuple[float, float]], hype: bool = False, timing: list | None = None) -> Path:
     accent = theme[2]
     beat_s = fpb / R.FPS
     frames = bars * 4 * fpb
     dur = frames / R.FPS
     R.header_png(ep, accent, idx, total, td / f"h{idx}.png")
     R.keyword_png(sc.get("big", ""), accent, td / f"k{idx}.png")
-    lyr = []
+    lyr = []        # (画像, 表示開始, 表示終了, 跳ねるか)
     for j, line in enumerate(sc["lines"]):
-        p = td / f"l{idx}_{j}.png"
-        lyric_png(line, accent, p)
-        lyr.append(p)
+        a, b = spans[j]
+        tm = timing[j] if timing and j < len(timing) else None
+        if tm:
+            toks = [t for t, _ in tm]
+            starts = [a + s_ for _, s_ in tm] + [b]
+            if starts[0] > a + 0.01:
+                p = td / f"l{idx}_{j}_pre.png"
+                karaoke_png(line, toks, -1, accent, p)
+                lyr.append((p, a, starts[0], True))
+            for k in range(len(toks)):
+                p = td / f"l{idx}_{j}_{k}.png"
+                karaoke_png(line, toks, k, accent, p)
+                lyr.append((p, starts[k], starts[k + 1], k == 0 and starts[0] <= a + 0.01))
+        else:
+            p = td / f"l{idx}_{j}.png"
+            lyric_png(line, accent, p)
+            lyr.append((p, a, b, True))
 
     bg = R.find_background(sc.get("bg", ""), used, sc.get("photo", ""))
     amp = 0.05 if hype else 0.025                 # サビは強めに跳ねる
@@ -155,23 +206,28 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
             src = td / f"g{idx}.png"
             R.gradient_png(theme, src)
         sign = 1 if idx % 2 == 0 else -1
+        # 半小節ごとに「寄り」と「引き」を切り替えて、カットが変わったように見せる
+        half = 2 * fpb
+        cut = f"if(mod(floor(on/{half}),2),1.18,1.0)"
+        shift = f"if(mod(floor(on/{half}),2),{-sign}*(iw-iw/zoom)*0.22,0)"
         inputs += ["-loop", "1", "-framerate", R.FPS, "-i", src]
         base = (f"[0:v]scale={int(R.W*1.5)}:{int(R.H*1.5)}:force_original_aspect_ratio=increase,"
                 f"crop={int(R.W*1.5)}:{int(R.H*1.5)},setsar=1,eq=brightness=-0.05:saturation=1.1,"
-                f"zoompan=z='(1.0+0.10*on/{frames})*{pulse}':"
-                f"x='(iw-iw/zoom)/2+{sign}*(iw-iw/zoom)/2*(on/{frames}-0.5)':"
+                f"zoompan=z='(1.0+0.10*on/{frames})*{pulse}*{cut}':"
+                f"x='(iw-iw/zoom)/2+{sign}*(iw-iw/zoom)/2*(on/{frames}-0.5)+{shift}':"
                 f"y='(ih-ih/zoom)/2':d=1:s={R.W}x{R.H}:fps={R.FPS}[bg]")
     inputs += ["-loop", "1", "-i", td / f"h{idx}.png", "-loop", "1", "-i", td / f"k{idx}.png"]
-    for p in lyr:
+    for p, *_ in lyr:
         inputs += ["-loop", "1", "-i", p]
     fl = [base,
           "[2:v]format=rgba,fade=in:st=0:d=0.2:alpha=1[kw]",
           "[bg][1:v]overlay=0:0[v0]",
           f"[v0][kw]overlay=x=0:y='if(lt(t,0.2),50*(1-t/0.2),0)'[v1]"]
     last = "v1"
-    for j, (a, b) in enumerate(spans):
+    for j, (_, a, b, bounce) in enumerate(lyr):
         # 行が出る瞬間に下から跳ねる
-        fl.append(f"[{last}][{3 + j}:v]overlay=x=0:y='if(lt(t-{a:.3f},0.12),36*(1-(t-{a:.3f})/0.12),0)'"
+        y = f"if(lt(t-{a:.3f},0.12),36*(1-(t-{a:.3f})/0.12),0)" if bounce else "0"
+        fl.append(f"[{last}][{3 + j}:v]overlay=x=0:y='{y}'"
                   f":enable='between(t,{a:.3f},{b - 0.001:.3f})'[c{j}]")
         last = f"c{j}"
     # 拍頭で白く一瞬フラッシュ(小節頭のみ)
@@ -283,9 +339,34 @@ def song_plan(ep: dict) -> list[dict]:
             + verse(sc[4:], True) + [hook(sc[0], False)])
 
 
+SMALL = set("ャュョァィゥェォヮ")
+
+
+def mora_count(tok: str) -> int:
+    import pyopenjtalk
+    k = pyopenjtalk.g2p(tok, kana=True)
+    return max(1, sum(1 for c in k if c not in SMALL and c not in "、。？！?! 　"))
+
+
+def token_times(text: str, slot: float, kana: list[str]) -> list[tuple[str, float]]:
+    """カラオケ表示用: 文節ごとの歌い出し時刻(小節頭からの秒)。"""
+    toks = R.tokens(text)
+    out, i = [], 0
+    for tok in toks:
+        while i < len(kana) and kana[i] == "、":
+            i += 1
+        out.append((tok, min(i, len(kana)) * slot))
+        i += mora_count(tok)
+    return out
+
+
 def song_voice(plan: list[dict], beat: float, wav: Path, adlibs: bool) -> None:
     bar = 4 * beat
     flat = [b for seg in plan for b in seg["bars"]]
+    bar_index = []
+    for seg in plan:
+        seg["timing"] = [None] * len(seg["bars"])
+        bar_index += [(seg, j) for j in range(len(seg["bars"]))]
     buf = np.zeros(int((len(flat) + 1) * bar * SR))
 
     def put(x, t, g=1.0):
@@ -296,7 +377,9 @@ def song_voice(plan: list[dict], beat: float, wav: Path, adlibs: bool) -> None:
     sung = tts.sing(HOOK_SING, beat)
     for i, (kind, line, sec) in enumerate(flat):
         t0 = i * bar
+        seg_bar = bar_index[i]
         if kind == "sing":
+            seg_bar[0]["timing"][seg_bar[1]] = [(c, k * beat) for k, c in enumerate(["なぜ", "なぜ", "なぜ", "なぜ"])]
             if sung is not None:
                 put(sung, t0)
                 put(sung, t0 + 0.018, 0.45)        # 重ねて厚く
@@ -311,6 +394,7 @@ def song_voice(plan: list[dict], beat: float, wav: Path, adlibs: bool) -> None:
             x = x[: int(bar * 0.95 * SR)]
         else:
             x = r[0]
+            seg_bar[0]["timing"][seg_bar[1]] = token_times(text, r[1], r[2])
         put(x, t0)
         dur = len(x) / SR
         # 韻(行末の {…})に声を重ねて強調
@@ -351,14 +435,19 @@ def render_song(ep: dict, ep_path: Path, out_dir: Path, suffix: str = "") -> Pat
         td = Path(td)
         voice_wav, beat_wav, mix = td / "voice.wav", td / "beat.wav", td / "mix.m4a"
         song_voice(plan, beat, voice_wav, ep.get("adlibs", True))
-        sf.write(beat_wav, beatmod.make_beat(bpm, bars + 1, int(ep.get("id", 0)), "trap", sections + ["hook_a"]), SR)
+        bt = beatmod.make_beat(bpm, bars + 1, int(ep.get("id", 0)), "trap", sections + ["hook_a"])
+        t_seg = 0.0
+        for seg in plan[:-1]:                      # 場面の切り替わりに「シュッ」
+            t_seg += len(seg["bars"]) * bar
+            beatmod.add(bt, beatmod.whoosh(), t_seg - 0.3, 0.9)
+        sf.write(beat_wav, bt, SR)
         mix_audio(voice_wav, beat_wav, total + 0.6, mix)
         parts = []
         for i, seg in enumerate(plan):
             n = len(seg["bars"])
             spans = [(j * bar, (j + 1) * bar) for j in range(n)]
             parts.append(scene_video(ep, seg["sc"], i, len(plan), theme, td, used, credits, n, fpb,
-                                     spans, hype=seg["hype"]))
+                                     spans, hype=seg["hype"], timing=seg.get("timing")))
         lst = td / "list.txt"
         lst.write_text("".join(f"file '{p}'\n" for p in parts))
         video = td / "video.mp4"

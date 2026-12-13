@@ -188,7 +188,7 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
             lyric_png(line, accent, p)
             lyr.append((p, a, b, True))
 
-    bg = R.find_background(sc.get("bg", ""), used, sc.get("photo", ""))
+    bg = R.find_background(sc.get("bg", ""), used, sc.get("photo", ""), sc.get("video", ""))
     amp = 0.05 if hype else 0.025                 # サビは強めに跳ねる
     pulse = f"(1+{amp}*exp(-mod(on,{fpb})/3))"   # 拍頭で一瞬ズーム
     inputs: list = []
@@ -197,7 +197,8 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
         inputs += ["-stream_loop", "-1", "-i", bg.path]
         base = (f"[0:v]fps={R.FPS},scale={R.W}:{R.H}:force_original_aspect_ratio=increase,"
                 f"crop={R.W}:{R.H},setsar=1,eq=brightness=-0.05:saturation=1.1,"
-                f"zoompan=z='{pulse}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={R.W}x{R.H}:fps={R.FPS}[bg]")
+                f"zoompan=z='{pulse}*if(mod(floor(on/{2 * fpb}),2),1.12,1.0)':"
+                f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={R.W}x{R.H}:fps={R.FPS}[bg]")
     else:
         if bg:
             credits.append(bg.credit)

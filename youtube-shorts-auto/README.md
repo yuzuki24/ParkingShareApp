@@ -88,8 +88,8 @@ YouTubeの規約で、**監査(audit)前のAPIプロジェクトからの投稿�
 アップロード1本 = 1,600ユニット / 1日10,000ユニット → **1日最大6本**まで。
 
 ## 台本の書き方
-各シーンに `say`(読み上げ)・`big`(中央の大見出し)・`bg`(背景素材の英語検索語, 例 `octopus underwater`)・`photo`(任意, 使う写真を固定 例 `pexels:3046629`)・`source`(任意, 出典) を書きます。
-背景は Pexels動画(要 `PEXELS_API_KEY`) → `photo` 指定の実写写真(ゆっくりズーム＋パン) → Wikimedia Commons(キー不要・CC0/PD/CC BY のみ) → グラデーション の順に使います。Commons素材のクレジットは説明欄に自動で追記されます。
+各シーンに `say`(読み上げ)・`big`(中央の大見出し)・`bg`(背景素材の英語検索語, 例 `octopus underwater`)・`video`(任意, 使うPexels動画を固定 例 `pexels:15623347` ※APIキー不要)・`photo`(任意, 使う写真を固定 例 `pexels:3046629`)・`source`(任意, 出典) を書きます。
+背景は `video` 指定のPexels動画(公式ダウンロードリンク経由・キー不要) → Pexels動画検索(要 `PEXELS_API_KEY`) → `photo` 指定の実写写真(ゆっくりズーム＋パン) → Wikimedia Commons(キー不要・CC0/PD/CC BY のみ) → グラデーション の順に使います。Commons素材のクレジットは説明欄に自動で追記されます。
 任意で `assets/bgm.mp3` を置くとBGMを小さく敷きます(著作権フリー音源のみ)。
 
 ## ローカルで試す

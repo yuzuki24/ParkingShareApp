@@ -364,8 +364,31 @@ def pinned_photo(ref: str) -> Bg | None:
     return Bg(dst, "photo", f"Photo: https://www.pexels.com/photo/{pid}/")
 
 
-def find_background(query: str, used: set, photo: str = "") -> Bg | None:
-    for fn in (pexels_video, lambda q, u: pinned_photo(photo), commons_media):
+def pinned_video(ref: str) -> Bg | None:
+    """台本で指定した動画 (例 "pexels:15623347")。Pexels公式のダウンロードリンク
+    (www.pexels.com/download/video/ID/) から縦1080x1920に近いサイズを取得。APIキー不要。"""
+    if not ref or not ref.startswith("pexels:"):
+        return None
+    vid = ref.split(":", 1)[1]
+    dst = CACHE / "pexels" / f"video_{vid}.mp4"
+    if not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        # 縦長1080p → 横長1080p → 720p → 指定なし の順に試す(素材にあるサイズしか取れないため)
+        for q in ("?h=1920&w=1080", "?h=1080&w=1920", "?h=1280&w=720", "?h=720&w=1280", ""):
+            url = f"https://www.pexels.com/download/video/{vid}/{q}"
+            r = subprocess.run(["curl", "-sfL", "--retry", "2", "--max-time", "300", "-o", str(dst) + ".part", url])
+            if r.returncode == 0:
+                break
+        if r.returncode != 0:
+            print(f"  video {ref} failed (curl {r.returncode})")
+            Path(str(dst) + ".part").unlink(missing_ok=True)
+            return None
+        Path(str(dst) + ".part").rename(dst)
+    return Bg(dst, "video", f"Video: https://www.pexels.com/video/{vid}/")
+
+
+def find_background(query: str, used: set, photo: str = "", video: str = "") -> Bg | None:
+    for fn in (lambda q, u: pinned_video(video), pexels_video, lambda q, u: pinned_photo(photo), commons_media):
         bg = fn(query, used)
         if bg:
             print(f"  bg '{query}' -> {bg.kind}: {bg.credit}")
@@ -401,7 +424,7 @@ def render_scene(ep, sc, idx, total, theme, td: Path, used: set, credits: list) 
         caption_png(p, cp)
         caps.append(cp)
 
-    bg = find_background(sc.get("bg", ""), used, sc.get("photo", ""))
+    bg = find_background(sc.get("bg", ""), used, sc.get("photo", ""), sc.get("video", ""))
     cover = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
     frames = int(dur * FPS) + 1
     inputs: list = []

@@ -320,7 +320,7 @@ def song_plan(ep: dict) -> list[dict]:
     hook_line = ep["hook"]
 
     def hook(vis: dict, first: bool) -> dict:
-        return {"hype": True, "sc": {"big": "なぜ？なぜ？", "photo": vis.get("photo", ""), "bg": vis.get("bg", ""),
+        return {"hype": True, "sc": {"big": "なぜ？なぜ？", "photo": vis.get("photo", ""), "video": vis.get("video", ""), "bg": vis.get("bg", ""),
                                      "lines": [HOOK_SING_TEXT, hook_line]},
                 "bars": [("sing", HOOK_SING_TEXT, "hook_a" if first else "hook"), ("rap", hook_line, "hook")]}
 

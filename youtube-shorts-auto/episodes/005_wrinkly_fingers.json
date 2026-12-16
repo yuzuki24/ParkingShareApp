@@ -1,0 +1,94 @@
+{
+  "id": 5,
+  "series": "雑学ラップ部",
+  "hook_title": "お風呂で指はなぜシワシワになる？",
+  "title": "お風呂で指がシワシワになる理由をラップで #雑学 #shorts",
+  "description": "お風呂やプールで指がシワシワになるのは、ただふやけたからではありません。実は神経がコントロールしている反応です。\n\n参考: O'Riain (1973) BMJ / Kareklas et al. (2013) Biology Letters\n\n#雑学 #人体 #お風呂 #なぜシリーズ",
+  "tags": [
+    "雑学",
+    "豆知識",
+    "人体",
+    "お風呂",
+    "科学",
+    "なぜ",
+    "ラップ",
+    "雑学ラップ"
+  ],
+  "scenes": [
+    {
+      "big": "シワシワの謎",
+      "bg": "hand in water",
+      "lines": [
+        "お風呂で指が {シワシワ}",
+        "ふやけただけと {思うだろ}"
+      ],
+      "video": "pexels:10678345"
+    },
+    {
+      "big": "実は神経",
+      "bg": "hands in water",
+      "lines": [
+        "実はこれ 神経の{命令}",
+        "ただのふやけじゃ {ない証明}"
+      ],
+      "video": "pexels:16392050"
+    },
+    {
+      "big": "血管が縮む",
+      "bg": "hand close up",
+      "lines": [
+        "血管がキュッと {縮むから}",
+        "皮がたるんで {シワになる}"
+      ],
+      "video": "pexels:7299380"
+    },
+    {
+      "big": "神経が鍵",
+      "bg": "hand dark",
+      "lines": [
+        "神経を傷めた指は {シワにならない}",
+        "だから神経が {カギになる}"
+      ],
+      "video": "pexels:10210122",
+      "source": "O'Riain (1973) BMJ"
+    },
+    {
+      "big": "滑り止め説",
+      "bg": "tire rain",
+      "lines": [
+        "役目はたぶん {滑り止め}",
+        "タイヤの溝みたいに {水を逃がせ}"
+      ],
+      "video": "pexels:13891268"
+    },
+    {
+      "big": "つかみやすい",
+      "bg": "hand water splash",
+      "lines": [
+        "濡れた物を {つかみやすい}",
+        "実験で {早く運べた}"
+      ],
+      "video": "pexels:16478025",
+      "source": "Kareklas et al. (2013)"
+    },
+    {
+      "big": "フォロー",
+      "bg": "hand water sun",
+      "lines": [
+        "毎日ひとつ なぜを{解決}",
+        "フォローして 次も{チェック}"
+      ],
+      "video": "pexels:27871294"
+    }
+  ],
+  "format": "song",
+  "bpm": 90,
+  "beat": "trap",
+  "adlibs": true,
+  "voice": {
+    "speaker": "四国めたん/セクシー",
+    "pitch": -0.02,
+    "intonation": 1.25
+  },
+  "hook": "お風呂で指が しわしわ{リンクル}"
+}

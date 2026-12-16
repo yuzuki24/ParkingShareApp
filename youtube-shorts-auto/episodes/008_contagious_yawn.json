@@ -1,0 +1,94 @@
+{
+  "id": 8,
+  "series": "雑学ラップ部",
+  "hook_title": "あくびはなぜうつるの？",
+  "title": "あくびがうつる理由をラップで #雑学 #shorts",
+  "description": "人のあくびを見ると、ついつられてしまう…。あくびは仲の良い相手ほどうつりやすいという研究があります。\n\n参考: Norscia & Palagi (2011) PLoS ONE / Romero et al. (2013) PLoS ONE\n\n#雑学 #人体 #あくび #なぜシリーズ",
+  "tags": [
+    "雑学",
+    "豆知識",
+    "あくび",
+    "人体",
+    "心理",
+    "なぜ",
+    "ラップ",
+    "雑学ラップ"
+  ],
+  "scenes": [
+    {
+      "big": "うつるあくび",
+      "bg": "man yawning",
+      "lines": [
+        "人のあくび見て {あくびが出る}",
+        "経験あるでしょ {誰でもある}"
+      ],
+      "video": "pexels:4588464"
+    },
+    {
+      "big": "見るだけで",
+      "bg": "man yawning bed",
+      "lines": [
+        "見るだけ {聞くだけでも}",
+        "うつることが {わかってる}"
+      ],
+      "video": "pexels:8376606"
+    },
+    {
+      "big": "仲良いほど",
+      "bg": "friends laughing",
+      "lines": [
+        "家族や友達ほど {うつりやすい}",
+        "知らない人より {頻度が高い}"
+      ],
+      "video": "pexels:5385436",
+      "source": "Norscia & Palagi (2011)"
+    },
+    {
+      "big": "共感のサイン",
+      "bg": "people laughing",
+      "lines": [
+        "だから共感と {関係あり}",
+        "そう考える {研究者多し}"
+      ],
+      "video": "pexels:9782812"
+    },
+    {
+      "big": "犬にもうつる",
+      "bg": "dog yawning",
+      "lines": [
+        "犬にもうつる {人のあくび}",
+        "飼い主のなら {なおさら}"
+      ],
+      "photo": "pexels:28056593",
+      "source": "Romero et al. (2013)"
+    },
+    {
+      "big": "眠いだけじゃない",
+      "bg": "tired woman",
+      "lines": [
+        "あくびは眠い {だけじゃない}",
+        "脳を冷やす説も {あるらしい}"
+      ],
+      "video": "pexels:6032133"
+    },
+    {
+      "big": "あくび出た？",
+      "bg": "friends sitting",
+      "lines": [
+        "あくび出たなら {コメントして}",
+        "フォローして 次も{チェック}"
+      ],
+      "video": "pexels:9352803"
+    }
+  ],
+  "format": "song",
+  "bpm": 90,
+  "beat": "trap",
+  "adlibs": true,
+  "voice": {
+    "speaker": "四国めたん/セクシー",
+    "pitch": -0.02,
+    "intonation": 1.25
+  },
+  "hook": "見たらうつる あくびの{ループ}"
+}

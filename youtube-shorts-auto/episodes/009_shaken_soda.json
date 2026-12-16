@@ -1,0 +1,92 @@
+{
+  "id": 9,
+  "series": "雑学ラップ部",
+  "hook_title": "炭酸はなぜ振ると吹き出す？",
+  "title": "炭酸を振ると吹き出す理由をラップで #雑学 #科学 #shorts",
+  "description": "振った炭酸を開けるとプシャー！その理由は、振ったときにできる小さな「泡の種」。開けた瞬間に一気に膨らんで液体を押し出します。\n\n参考: American Chemical Society (ACS) Reactions / Chemistry of carbonation\n\n#雑学 #科学 #炭酸 #なぜシリーズ",
+  "tags": [
+    "雑学",
+    "豆知識",
+    "炭酸",
+    "科学",
+    "実験",
+    "なぜ",
+    "ラップ",
+    "雑学ラップ"
+  ],
+  "scenes": [
+    {
+      "big": "プシャー！",
+      "bg": "opening soda can",
+      "lines": [
+        "振った炭酸 開けたら{プシャー}",
+        "あふれる理由を {教えちゃう}"
+      ],
+      "video": "pexels:7033926"
+    },
+    {
+      "big": "溶けたCO2",
+      "bg": "soda bubbles",
+      "lines": [
+        "炭酸の正体は {二酸化炭素}",
+        "圧力かけて {溶かしてる}"
+      ],
+      "video": "pexels:8676954"
+    },
+    {
+      "big": "泡の種",
+      "bg": "pouring soda",
+      "lines": [
+        "振ると小さな {泡の種}",
+        "液の中に {散らばるの}"
+      ],
+      "video": "pexels:10021872"
+    },
+    {
+      "big": "圧力ダウン",
+      "bg": "opening can",
+      "lines": [
+        "フタを開けると {圧力ダウン}",
+        "泡の種が {一気に膨らむ}"
+      ],
+      "video": "pexels:7033926"
+    },
+    {
+      "big": "泡が押し出す",
+      "bg": "opening coke",
+      "lines": [
+        "膨らむ泡が {液を押し}",
+        "出口めがけて {吹き出すし}"
+      ],
+      "video": "pexels:4465061"
+    },
+    {
+      "big": "対策：待つ",
+      "bg": "pouring soda glass",
+      "lines": [
+        "対策は 少し{待つこと}",
+        "泡が上に {戻るから}"
+      ],
+      "video": "pexels:4464985"
+    },
+    {
+      "big": "フォロー",
+      "bg": "pouring soda",
+      "lines": [
+        "毎日ひとつ なぜを{解決}",
+        "フォローして 次も{チェック}"
+      ],
+      "video": "pexels:4465062"
+    }
+  ],
+  "format": "song",
+  "bpm": 90,
+  "beat": "trap",
+  "adlibs": true,
+  "voice": {
+    "speaker": "四国めたん/セクシー",
+    "pitch": -0.02,
+    "intonation": 1.25
+  },
+  "hook": "振ったら危険 炭酸{バースト}"
+}

@@ -1,0 +1,93 @@
+{
+  "id": 4,
+  "series": "雑学ラップ部",
+  "hook_title": "玉ねぎを切るとなぜ涙が出る？",
+  "title": "玉ねぎを切ると涙が出る理由をラップで #雑学 #料理 #shorts",
+  "description": "悲しくないのに涙が出る…玉ねぎの涙の正体は、切った瞬間に生まれる「催涙成分」。2002年にNatureで報告された酵素のしわざです。\n\n参考: Imai et al. (2002) Nature \"An onion enzyme that makes the eyes water\"\n\n#雑学 #料理 #玉ねぎ #なぜシリーズ",
+  "tags": [
+    "雑学",
+    "豆知識",
+    "玉ねぎ",
+    "料理",
+    "科学",
+    "なぜ",
+    "ラップ",
+    "雑学ラップ"
+  ],
+  "scenes": [
+    {
+      "big": "涙の正体",
+      "bg": "tear eye",
+      "lines": [
+        "玉ねぎ切ると {涙がポロリ}",
+        "悲しくないのに {なぜなのか}"
+      ],
+      "video": "pexels:6269154"
+    },
+    {
+      "big": "細胞が壊れる",
+      "bg": "cutting onion",
+      "lines": [
+        "包丁で切ると {細胞破壊}",
+        "中の成分が {混ざり合い}"
+      ],
+      "video": "pexels:3797834"
+    },
+    {
+      "big": "催涙成分",
+      "bg": "cutting vegetable",
+      "lines": [
+        "生まれるのは {催涙成分}",
+        "空気に乗って {目に一直線}"
+      ],
+      "video": "pexels:7424436"
+    },
+    {
+      "big": "犯人は酵素",
+      "bg": "man cutting vegetables",
+      "lines": [
+        "犯人は 専用の{酵素}",
+        "Natureで {報告済み}"
+      ],
+      "video": "pexels:4139326",
+      "source": "Imai et al. (2002) Nature"
+    },
+    {
+      "big": "目を守る涙",
+      "bg": "eye close up",
+      "lines": [
+        "目に届くと {センサー反応}",
+        "洗い流すため {涙が出動}"
+      ],
+      "video": "pexels:18622568"
+    },
+    {
+      "big": "対策",
+      "bg": "chef kitchen",
+      "lines": [
+        "対策は 冷やして{切る}",
+        "よく切れる包丁で {さっと切る}"
+      ],
+      "video": "pexels:4253351"
+    },
+    {
+      "big": "フォロー",
+      "bg": "eye close up",
+      "lines": [
+        "毎日ひとつ なぜを{解決}",
+        "フォローして 次も{チェック}"
+      ],
+      "video": "pexels:7322713"
+    }
+  ],
+  "format": "song",
+  "bpm": 90,
+  "beat": "trap",
+  "adlibs": true,
+  "voice": {
+    "speaker": "四国めたん/セクシー",
+    "pitch": -0.02,
+    "intonation": 1.25
+  },
+  "hook": "玉ねぎ切ったら {ティアドロップ}"
+}

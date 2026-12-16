@@ -1,0 +1,93 @@
+{
+  "id": 6,
+  "series": "雑学ラップ部",
+  "hook_title": "フラミンゴはなぜピンク色？",
+  "title": "フラミンゴがピンク色の理由をラップで #雑学 #動物 #shorts",
+  "description": "フラミンゴは生まれつきピンクではありません。ヒナは灰色。ピンクになる秘密は毎日食べているエサにあります。\n\n参考: Smithsonian's National Zoo \"Flamingo\"\n\n#雑学 #動物 #フラミンゴ #なぜシリーズ",
+  "tags": [
+    "雑学",
+    "豆知識",
+    "フラミンゴ",
+    "動物",
+    "鳥",
+    "なぜ",
+    "ラップ",
+    "雑学ラップ"
+  ],
+  "scenes": [
+    {
+      "big": "ピンクの秘密",
+      "bg": "flamingo",
+      "lines": [
+        "フラミンゴは なぜ{ピンク}",
+        "生まれつきじゃ {ないんです}"
+      ],
+      "video": "pexels:14550667"
+    },
+    {
+      "big": "ヒナは灰色",
+      "bg": "flamingos walking",
+      "lines": [
+        "ヒナの頃は {グレーの羽}",
+        "大人になって {色が変わる}"
+      ],
+      "video": "pexels:5862027"
+    },
+    {
+      "big": "エサで染まる",
+      "bg": "flamingos in water",
+      "lines": [
+        "秘密は毎日の {食べるもの}",
+        "エビや藻に {色素たっぷり}"
+      ],
+      "video": "pexels:38653997",
+      "source": "Smithsonian's National Zoo"
+    },
+    {
+      "big": "カロテノイド",
+      "bg": "flamingos wetland",
+      "lines": [
+        "色素の名前は {カロテノイド}",
+        "ニンジンの色と {同じ仲間}"
+      ],
+      "video": "pexels:11025492"
+    },
+    {
+      "big": "動物園の工夫",
+      "bg": "flock of flamingos",
+      "lines": [
+        "動物園では {エサに工夫}",
+        "色素を足して {ピンク維持}"
+      ],
+      "video": "pexels:14550667"
+    },
+    {
+      "big": "濃い＝元気",
+      "bg": "flamingo",
+      "lines": [
+        "濃いピンクは {元気な証}",
+        "モテるサインとも {言われてる}"
+      ],
+      "video": "pexels:38653997"
+    },
+    {
+      "big": "フォロー",
+      "bg": "flamingos lake",
+      "lines": [
+        "毎日ひとつ なぜを{解決}",
+        "フォローして 次も{チェック}"
+      ],
+      "video": "pexels:5862027"
+    }
+  ],
+  "format": "song",
+  "bpm": 90,
+  "beat": "trap",
+  "adlibs": true,
+  "voice": {
+    "speaker": "四国めたん/セクシー",
+    "pitch": -0.02,
+    "intonation": 1.25
+  },
+  "hook": "食べ物で染まる {ピンク}"
+}

@@ -4,6 +4,9 @@ on:
   push:
     branches: [claude/youtube-video-summary-no371e]
     paths: ["youtube-shorts-auto/episodes/**"]
+  # 毎日 02:00 JST (デフォルトブランチに入っている場合のみ動く)
+  schedule:
+    - cron: "7 17 * * *"
   workflow_dispatch:
 
 permissions:
@@ -33,6 +36,7 @@ jobs:
       - name: Render episodes not yet uploaded
         id: render
         env:
+          MAX_UPLOADS: ${{ vars.MAX_UPLOADS || '4' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           VOICEVOX_URL: http://localhost:50021
           VOICEVOX_SPEAKER: ${{ vars.VOICEVOX_SPEAKER || '玄野武宏/ノーマル' }}
@@ -42,9 +46,10 @@ jobs:
           import json, pathlib
           s = pathlib.Path(".state/uploaded.json")
           done = json.loads(s.read_text()) if s.exists() else {}
-          for p in sorted(pathlib.Path("episodes").glob("*.json")):
-              if p.name not in done:
-                  print(p)
+          import os
+          todo = [p for p in sorted(pathlib.Path("episodes").glob("*.json")) if p.name not in done]
+          for p in todo[: int(os.environ.get("MAX_UPLOADS", "4"))]:
+              print(p)
           PY
           cat todo.txt
           if [ -s todo.txt ]; then python src/render.py $(cat todo.txt) --out out; fi
@@ -61,6 +66,10 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           YT_PRIVACY: ${{ vars.YT_PRIVACY || 'private' }}
+          # 1日2本の予約公開 (日本時間)。空にすると即時公開
+          YT_SCHEDULE: ${{ vars.YT_SCHEDULE || '12:00,19:00' }}
+          YT_TZ: Asia/Tokyo
+          MAX_UPLOADS: ${{ vars.MAX_UPLOADS || '4' }}
         run: |
           if [ -z "$YT_REFRESH_TOKEN" ]; then echo "::warning::YouTube secrets not set; skipped upload"; exit 0; fi
           args=""

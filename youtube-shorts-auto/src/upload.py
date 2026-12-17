@@ -3,7 +3,10 @@
 必要な環境変数 (GitHub Secrets に登録):
     YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
 任意:
-    YT_PRIVACY  public / unlisted / private (既定 private)
+    YT_PRIVACY   public / unlisted / private (既定 private)。YT_SCHEDULE 指定時は無視
+    YT_SCHEDULE  予約公開の時刻 (例 "12:00,19:00")。空なら即時に YT_PRIVACY で公開
+    YT_TZ        YT_SCHEDULE の時間帯 (既定 Asia/Tokyo)
+    MAX_UPLOADS  1回の実行でアップロードする最大本数 (既定 4。API上限 1日約6本)
 
 使い方:
     python src/upload.py episodes/001_xxx.json out/001_xxx.mp4
@@ -11,10 +14,12 @@
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -33,7 +38,28 @@ def access_token() -> str:
     return r.json()["access_token"]
 
 
-def upload(ep_path: Path, video: Path, token: str) -> str:
+def next_slot(state: dict) -> dt.datetime | None:
+    """予約枠: 直前に予約した枠の次 (ただし今から2時間以上先) の空き時刻。"""
+    spec = os.environ.get("YT_SCHEDULE", "").strip()
+    if not spec:
+        return None
+    tz = ZoneInfo(os.environ.get("YT_TZ", "Asia/Tokyo"))
+    times = sorted(dt.time.fromisoformat(t.strip()) for t in spec.split(","))
+    floor = dt.datetime.now(tz) + dt.timedelta(hours=2)
+    last = [dt.datetime.fromisoformat(v["publish_at"]) for v in state.values()
+            if isinstance(v, dict) and v.get("publish_at")]
+    if last:
+        floor = max(floor, max(last).astimezone(tz) + dt.timedelta(minutes=1))
+    day = floor.date()
+    while True:
+        for t in times:
+            c = dt.datetime.combine(day, t, tz)
+            if c >= floor:
+                return c
+        day += dt.timedelta(days=1)
+
+
+def upload(ep_path: Path, video: Path, token: str, publish_at: dt.datetime | None = None) -> str:
     ep = json.loads(ep_path.read_text(encoding="utf-8"))
     desc = ep["description"].replace("\n\n背景映像: Pexels", "")
     credits = video.with_suffix(".credits.txt")
@@ -53,6 +79,9 @@ def upload(ep_path: Path, video: Path, token: str) -> str:
             "selfDeclaredMadeForKids": False,
         },
     }
+    if publish_at:
+        meta["status"]["privacyStatus"] = "private"
+        meta["status"]["publishAt"] = publish_at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     size = video.stat().st_size
     init = requests.post(
         "https://www.googleapis.com/upload/youtube/v3/videos",
@@ -73,17 +102,20 @@ def upload(ep_path: Path, video: Path, token: str) -> str:
 
 def main(pairs: list[tuple[Path, Path]]) -> None:
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    todo = [(e, v) for e, v in pairs if e.name not in state]
+    todo = [(e, v) for e, v in pairs if e.name not in state and v.exists()]
+    todo = todo[: int(os.environ.get("MAX_UPLOADS", "4"))]
     if not todo:
         print("新規アップロードなし")
         return
     token = access_token()
     for ep, video in todo:
-        vid = upload(ep, video, token)
-        state[ep.name] = vid
+        at = next_slot(state)
+        vid = upload(ep, video, token, at)
+        state[ep.name] = {"id": vid, "publish_at": at.isoformat() if at else None}
         STATE.parent.mkdir(parents=True, exist_ok=True)
         STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n")
-        print(f"uploaded {ep.name} -> https://youtube.com/shorts/{vid}")
+        print(f"uploaded {ep.name} -> https://youtube.com/shorts/{vid}"
+              + (f" (公開予約 {at:%m/%d %H:%M})" if at else ""))
 
 
 if __name__ == "__main__":

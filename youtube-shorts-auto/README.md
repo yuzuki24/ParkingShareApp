@@ -2,6 +2,7 @@
 
 > **YouTube channel:** [雑学ラップ部 (@zatsugaku_rap_bu)](https://www.youtube.com/@zatsugaku_rap_bu) — ▶ YouTube
 > 本ツールは **YouTube API Services** を利用しています / This tool uses YouTube API Services.
+>
 > - [Privacy Policy / プライバシーポリシー](PRIVACY.md)
 > - [Terms of Service / 利用規約](TERMS.md)
 > - [YouTube Terms of Service](https://www.youtube.com/t/terms) ・ [Google Privacy Policy](https://policies.google.com/privacy)

@@ -1,4 +1,11 @@
-# YouTubeショート自動生成・投稿
+# 雑学ラップ部 uploader — YouTubeショート自動生成・投稿
+
+> **YouTube channel:** [雑学ラップ部 (@zatsugaku_rap_bu)](https://www.youtube.com/@zatsugaku_rap_bu) — ▶ YouTube
+> 本ツールは **YouTube API Services** を利用しています / This tool uses YouTube API Services.
+> - [Privacy Policy / プライバシーポリシー](PRIVACY.md)
+> - [Terms of Service / 利用規約](TERMS.md)
+> - [YouTube Terms of Service](https://www.youtube.com/t/terms) ・ [Google Privacy Policy](https://policies.google.com/privacy)
+> - アクセスの取り消し / Revoke access: https://security.google.com/settings/security/permissions
 
 目標: **チャンネル登録者 10,000人**
 チャンネル: **雑学ラップ部** (@zatsugaku_rap_bu)。身近な疑問に、研究や公的機関の出典つきで、韻を踏んだラップで1分以内に答える縦型ショートです。

@@ -1,18 +1,23 @@
 {
   "001_octopus_hearts.json": {
     "id": "DYyBMTplH7Y",
+    "title": "タコの心臓が3つある理由をラップで【1分】 #雑学 #shorts",
     "publish_at": "2026-12-18T12:00:00+09:00"
   },
   "002_sky_blue_sunset_red.json": {
     "id": "6yRT7ckJNMs",
+    "title": "空が青いのに夕焼けが赤い理由をラップで #雑学 #shorts",
     "publish_at": "2026-12-18T19:00:00+09:00"
   },
   "003_cats_love_boxes.json": {
     "id": "2CXZ0eFpxYo",
+    "title": "猫が箱に入りたがる理由をラップで #雑学 #猫 #shorts",
     "publish_at": "2026-12-19T12:00:00+09:00"
   },
   "004_onion_tears.json": {
     "id": "td0R1HHEGW0",
+    "title": "玉ねぎを切ると涙が出る理由をラップで #雑学 #料理 #shorts",
     "publish_at": "2026-12-19T19:00:00+09:00"
-  }
+  },
+  "manual_titles": []
 }

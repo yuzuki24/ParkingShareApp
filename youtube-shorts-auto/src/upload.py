@@ -10,7 +10,9 @@
 
 使い方:
     python src/upload.py episodes/001_xxx.json out/001_xxx.mp4
-アップロード済みのものは .state/uploaded.json に記録され、二重投稿しない。
+アップロード済みのものは .state/uploaded.json に記録され、二重投稿しない
+(ファイル名かタイトルが記録と一致したらスキップ)。手動で投稿した動画は
+"manual_titles": ["タイトル", ...] に書いておけば自動ではアップロードしない。
 """
 from __future__ import annotations
 
@@ -100,9 +102,28 @@ def upload(ep_path: Path, video: Path, token: str, publish_at: dt.datetime | Non
     return r.json()["id"]
 
 
+def _norm(t: str) -> str:
+    import re, unicodedata
+    t = unicodedata.normalize("NFKC", t or "")
+    return re.sub(r"#\S+|\s|[{}「」『』？?！!、。・【】()（）]", "", t).lower()
+
+
+def done_titles(state: dict) -> set[str]:
+    titles = {_norm(t) for t in state.get("manual_titles", [])}
+    titles |= {_norm(v.get("title", "")) for v in state.values() if isinstance(v, dict)}
+    titles.discard("")
+    return titles
+
+
 def main(pairs: list[tuple[Path, Path]]) -> None:
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    todo = [(e, v) for e, v in pairs if e.name not in state and v.exists()]
+    todo = []
+    for e, v in pairs:
+        title = json.loads(e.read_text(encoding="utf-8")).get("title", "")
+        if e.name in state or _norm(title) in done_titles(state):
+            print(f"skip (投稿済み) {e.name}")
+        elif v.exists():
+            todo.append((e, v))
     todo = todo[: int(os.environ.get("MAX_UPLOADS", "4"))]
     if not todo:
         print("新規アップロードなし")
@@ -111,7 +132,8 @@ def main(pairs: list[tuple[Path, Path]]) -> None:
     for ep, video in todo:
         at = next_slot(state)
         vid = upload(ep, video, token, at)
-        state[ep.name] = {"id": vid, "publish_at": at.isoformat() if at else None}
+        title = json.loads(ep.read_text(encoding="utf-8")).get("title", "")
+        state[ep.name] = {"id": vid, "title": title, "publish_at": at.isoformat() if at else None}
         STATE.parent.mkdir(parents=True, exist_ok=True)
         STATE.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n")
         print(f"uploaded {ep.name} -> https://youtube.com/shorts/{vid}"

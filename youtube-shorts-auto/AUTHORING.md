@@ -10,7 +10,8 @@ push すると GitHub Actions が動画を作り、YouTube に 12:00 / 19:00 (�
 3. `topics.md` の「予定」の上から2つを選ぶ(予定が少なければ、同じルールで新しい「なぜ？」ネタを5つ以上追記してから選ぶ)。
 4. 既存の `episodes/004_onion_tears.json` と同じ形式で、次の番号の JSON を2本書く。
 5. `topics.md` で選んだネタを「投稿済み・作成済み」に番号付きで移す。
-6. `python3 -c "import json,glob;[json.load(open(f)) for f in glob.glob('youtube-shorts-auto/episodes/*.json')]"` で JSON を確認。
+6. `python3 youtube-shorts-auto/src/check_episodes.py` を実行し「重複なし」を確認(番号・タイトル・疑問文・サビが既存と重なるとNG)。
+   topics.md の「投稿済み・作成済み」にあるネタ、似た疑問(言い換えただけのもの)は選ばない。
 7. コミットして `git push -u origin claude/youtube-video-summary-no371e`。
 
 ## 台本のルール

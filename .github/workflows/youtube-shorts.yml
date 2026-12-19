@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "7 17 * * *"
   workflow_dispatch:
+    inputs:
+      start_at:
+        description: "最初の1本の公開日時 (日本時間, 例 2026-12-19T18:00)。空なら通常の枠"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -71,6 +76,7 @@ jobs:
           # 1日2本の予約公開 (日本時間)。空にすると即時公開
           YT_SCHEDULE: ${{ vars.YT_SCHEDULE || '12:00,19:00' }}
           YT_TZ: Asia/Tokyo
+          YT_START_AT: ${{ github.event.inputs.start_at }}
           MAX_UPLOADS: ${{ vars.MAX_UPLOADS || '4' }}
         run: |
           if [ -z "$YT_REFRESH_TOKEN" ]; then echo "::warning::YouTube secrets not set; skipped upload"; exit 0; fi

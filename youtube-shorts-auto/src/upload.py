@@ -6,6 +6,7 @@
     YT_PRIVACY   public / unlisted / private (既定 private)。YT_SCHEDULE 指定時は無視
     YT_SCHEDULE  予約公開の時刻 (例 "12:00,19:00")。空なら即時に YT_PRIVACY で公開
     YT_TZ        YT_SCHEDULE の時間帯 (既定 Asia/Tokyo)
+    YT_START_AT  最初の1本だけ公開する日時を指定 (例 "2026-12-19T18:00")。以降は YT_SCHEDULE の枠
     MAX_UPLOADS  1回の実行でアップロードする最大本数 (既定 4。API上限 1日約6本)
 
 使い方:
@@ -46,6 +47,14 @@ def next_slot(state: dict) -> dt.datetime | None:
     if not spec:
         return None
     tz = ZoneInfo(os.environ.get("YT_TZ", "Asia/Tokyo"))
+    start = os.environ.get("YT_START_AT", "").strip()
+    if start:
+        st = dt.datetime.fromisoformat(start)
+        st = st if st.tzinfo else st.replace(tzinfo=tz)
+        taken = {dt.datetime.fromisoformat(v["publish_at"]) for v in state.values()
+                 if isinstance(v, dict) and v.get("publish_at")}
+        if st >= dt.datetime.now(tz) + dt.timedelta(minutes=20) and st not in taken:
+            return st
     times = sorted(dt.time.fromisoformat(t.strip()) for t in spec.split(","))
     floor = dt.datetime.now(tz) + dt.timedelta(hours=2)
     last = [dt.datetime.fromisoformat(v["publish_at"]) for v in state.values()

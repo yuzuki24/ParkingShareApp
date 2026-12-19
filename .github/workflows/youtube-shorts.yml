@@ -13,6 +13,10 @@ on:
         description: "最初の1本の公開日時 (日本時間, 例 2026-12-19T18:00)。空なら通常の枠"
         required: false
         default: ""
+      only:
+        description: "この番号の台本だけ処理 (空白区切り, 例 011 012)。空なら未投稿を順に"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -44,6 +48,7 @@ jobs:
         id: render
         env:
           MAX_UPLOADS: ${{ vars.MAX_UPLOADS || '4' }}
+          ONLY: ${{ github.event.inputs.only }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           VOICEVOX_URL: http://localhost:50021
           VOICEVOX_SPEAKER: ${{ vars.VOICEVOX_SPEAKER || '玄野武宏/ノーマル' }}
@@ -55,6 +60,9 @@ jobs:
           done = json.loads(s.read_text()) if s.exists() else {}
           import os
           todo = [p for p in sorted(pathlib.Path("episodes").glob("*.json")) if p.name not in done]
+          only = os.environ.get("ONLY", "").split()
+          if only:
+              todo = [p for p in todo if p.name.split("_")[0] in only]
           for p in todo[: int(os.environ.get("MAX_UPLOADS", "4"))]:
               print(p)
           PY

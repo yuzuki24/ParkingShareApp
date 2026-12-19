@@ -1,0 +1,93 @@
+{
+  "id": 11,
+  "series": "雑学ラップ部",
+  "hook_title": "冬はなぜ静電気が起きやすい？",
+  "title": "冬に静電気が起きやすい理由をラップで #雑学 #科学 #shorts",
+  "description": "冬のドアノブで「バチッ！」となるのはなぜ？カギは空気の乾燥。湿気が少ないと、体にたまった電気が逃げられなくなります。\n\n参考: Science Learning Hub (University of Waikato) \"Static electricity\" / 摩擦帯電の基礎\n\n#雑学 #科学 #静電気 #冬 #なぜシリーズ",
+  "tags": [
+    "雑学",
+    "豆知識",
+    "静電気",
+    "冬",
+    "科学",
+    "なぜ",
+    "ラップ",
+    "雑学ラップ"
+  ],
+  "scenes": [
+    {
+      "big": "バチッ！",
+      "bg": "door knob",
+      "lines": [
+        "冬のドアノブ {バチッと痛い}",
+        "なぜ冬だけ {起きやすい}"
+      ],
+      "video": "pexels:4376879"
+    },
+    {
+      "big": "こすれて発生",
+      "bg": "winter clothing",
+      "lines": [
+        "服がこすれて {電気が発生}",
+        "マイナスの粒が {移動して}"
+      ],
+      "video": "pexels:7026838"
+    },
+    {
+      "big": "体にたまる",
+      "bg": "plasma ball",
+      "lines": [
+        "これが {摩擦帯電}",
+        "体に電気が {たまってく}"
+      ],
+      "video": "pexels:10186775",
+      "source": "Science Learning Hub"
+    },
+    {
+      "big": "湿気が逃がす",
+      "bg": "balloon",
+      "lines": [
+        "夏は空気に {水分たっぷり}",
+        "電気をそっと {逃がしてくれる}"
+      ],
+      "video": "pexels:6916040"
+    },
+    {
+      "big": "冬は乾燥",
+      "bg": "mist smoke",
+      "lines": [
+        "冬は乾燥 {逃げ場なし}",
+        "たまった電気が {指先へ}"
+      ],
+      "video": "pexels:19036346"
+    },
+    {
+      "big": "対策",
+      "bg": "door handle",
+      "lines": [
+        "加湿して {湿度キープ}",
+        "壁に触って {逃がすのが手}"
+      ],
+      "video": "pexels:2108274"
+    },
+    {
+      "big": "フォロー",
+      "bg": "electric",
+      "lines": [
+        "毎日ひとつ なぜを{解決}",
+        "フォローして 次も{チェック}"
+      ],
+      "video": "pexels:10186775"
+    }
+  ],
+  "format": "song",
+  "bpm": 90,
+  "beat": "trap",
+  "adlibs": true,
+  "voice": {
+    "speaker": "四国めたん/セクシー",
+    "pitch": -0.02,
+    "intonation": 1.25
+  },
+  "hook": "冬のドアノブ 痛い{スパーク}"
+}

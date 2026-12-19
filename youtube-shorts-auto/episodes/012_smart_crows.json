@@ -1,0 +1,95 @@
+{
+  "id": 12,
+  "series": "雑学ラップ部",
+  "hook_title": "カラスはなぜ賢いと言われる？",
+  "title": "カラスが賢いと言われる理由をラップで #雑学 #動物 #shorts",
+  "description": "カラスは鳥なのにとても賢い。脳には神経細胞がぎっしり、道具を作り、人の顔を覚え、車を使ってクルミを割ることも！\n\n参考: Olkowicz et al. (2016) PNAS / Hunt (1996) Nature / Marzluff et al. (2010) Animal Behaviour\n\n#雑学 #動物 #カラス #なぜシリーズ",
+  "tags": [
+    "雑学",
+    "豆知識",
+    "カラス",
+    "動物",
+    "鳥",
+    "なぜ",
+    "ラップ",
+    "雑学ラップ"
+  ],
+  "scenes": [
+    {
+      "big": "カラスの頭脳",
+      "bg": "crow",
+      "lines": [
+        "カラスはなぜ {頭がいい}",
+        "鳥なのに {天才級}"
+      ],
+      "video": "pexels:6956527"
+    },
+    {
+      "big": "神経ぎっしり",
+      "bg": "crow close up",
+      "lines": [
+        "脳は小さいけど {神経ぎっしり}",
+        "サルにも負けない {密度}"
+      ],
+      "video": "pexels:31998070",
+      "source": "Olkowicz et al. (2016) PNAS"
+    },
+    {
+      "big": "道具を作る",
+      "bg": "crow branch",
+      "lines": [
+        "枝を曲げて {フックを作る}",
+        "虫を釣り出す {職人技}"
+      ],
+      "video": "pexels:6137739",
+      "source": "Hunt (1996) Nature"
+    },
+    {
+      "big": "顔を覚える",
+      "bg": "crow city",
+      "lines": [
+        "人の顔を {覚えてる}",
+        "嫌なやつは {忘れない}"
+      ],
+      "video": "pexels:7317617",
+      "source": "Marzluff et al. (2010)"
+    },
+    {
+      "big": "車でクルミ割り",
+      "bg": "crow eating",
+      "lines": [
+        "クルミを道に {置いていく}",
+        "車にひかせて {割る作戦}"
+      ],
+      "video": "pexels:7471065"
+    },
+    {
+      "big": "仲間と共有",
+      "bg": "crows wire",
+      "lines": [
+        "危ない人を {仲間と共有}",
+        "知恵がどんどん {広まってく}"
+      ],
+      "video": "pexels:4309711"
+    },
+    {
+      "big": "フォロー",
+      "bg": "crow flying",
+      "lines": [
+        "毎日ひとつ なぜを{解決}",
+        "フォローして 次も{チェック}"
+      ],
+      "video": "pexels:6137742"
+    }
+  ],
+  "format": "song",
+  "bpm": 90,
+  "beat": "trap",
+  "adlibs": true,
+  "voice": {
+    "speaker": "四国めたん/セクシー",
+    "pitch": -0.02,
+    "intonation": 1.25
+  },
+  "hook": "カラスの頭脳は {ジーニアス}"
+}

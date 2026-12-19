@@ -19,7 +19,13 @@
     "title": "玉ねぎを切ると涙が出る理由をラップで #雑学 #料理 #shorts",
     "publish_at": "2026-12-19T19:00:00+09:00"
   },
-  "manual_titles": [],
+  "manual_titles": [
+    "タコの心臓が3つある理由をラップで【1分】 #雑学 #shorts",
+    "空が青いのに夕焼けが赤い理由をラップで #雑学 #shorts",
+    "猫が箱に入りたがる理由をラップで #雑学 #猫 #shorts",
+    "月がいつも同じ面を向けている理由をラップで #雑学 #宇宙 #shorts",
+    "あくびがうつる理由をラップで #雑学 #shorts"
+  ],
   "005_wrinkly_fingers.json": {
     "id": "ik9NiYyoZKg",
     "title": "お風呂で指がシワシワになる理由をラップで #雑学 #shorts",
@@ -33,11 +39,13 @@
   "007_moon_same_face.json": {
     "id": "B5yJrVlKe7I",
     "title": "月がいつも同じ面を向けている理由をラップで #雑学 #宇宙 #shorts",
-    "publish_at": "2026-12-20T19:00:00+09:00"
+    "publish_at": null,
+    "deleted": "手動投稿と重複のため削除 (2026-12-19)"
   },
   "008_contagious_yawn.json": {
     "id": "uE6AehGKJhI",
     "title": "あくびがうつる理由をラップで #雑学 #shorts",
-    "publish_at": "2026-12-21T12:00:00+09:00"
+    "publish_at": null,
+    "deleted": "手動投稿と重複のため削除 (2026-12-19)"
   }
 }

@@ -122,6 +122,21 @@ def lyric_png(line: str, accent, path: Path):
     im.save(path)
 
 
+def note_png(text: str, accent, path: Path, top: int = 790):
+    """場面ごとの解説パネル(大きなキーワードの下)。歌詞だけでは伝えきれない仕組み・数字・出典を出す。"""
+    im, d = R.rgba_canvas()
+    f = R.font(50, "Bold")
+    lines = R.balanced_wrap(text, 17)[:3]
+    lh = int(50 * 1.35)
+    w = max(d.textlength(l, font=f) for l in lines)
+    x0, x1 = (R.W - w) / 2 - 34, (R.W + w) / 2 + 34
+    y1 = top + len(lines) * lh + 36
+    d.rounded_rectangle((x0, top, x1, y1), radius=28, fill=(10, 10, 14, 200))
+    d.rounded_rectangle((x0, top, x0 + 12, y1), radius=6, fill=accent + (255,))
+    R.text_block(d, lines, f, top + 16, (255, 255, 255, 255), spacing=1.35)
+    im.save(path)
+
+
 def karaoke_png(line: str, toks: list[str], k: int, accent, path: Path):
     """k番目の言葉を今歌っている状態の歌詞画像。歌い終えた言葉は白、これからの言葉は半透明。"""
     im, d = R.rgba_canvas()
@@ -218,6 +233,11 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
                 f"x='(iw-iw/zoom)/2+{sign}*(iw-iw/zoom)/2*(on/{frames}-0.5)+{shift}':"
                 f"y='(ih-ih/zoom)/2':d=1:s={R.W}x{R.H}:fps={R.FPS}[bg]")
     inputs += ["-loop", "1", "-i", td / f"h{idx}.png", "-loop", "1", "-i", td / f"k{idx}.png"]
+    note = sc.get("note", "")
+    if note:
+        note_png(note, accent, td / f"n{idx}.png", 790 if len(sc.get("big", "")) <= 7 else 900)
+        inputs += ["-loop", "1", "-i", td / f"n{idx}.png"]
+    first_lyr = 4 if note else 3
     for p, *_ in lyr:
         inputs += ["-loop", "1", "-i", p]
     fl = [base,
@@ -225,10 +245,13 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
           "[bg][1:v]overlay=0:0[v0]",
           f"[v0][kw]overlay=x=0:y='if(lt(t,0.2),50*(1-t/0.2),0)'[v1]"]
     last = "v1"
+    if note:
+        fl += ["[3:v]format=rgba,fade=in:st=0.25:d=0.25:alpha=1[nt]", "[v1][nt]overlay=0:0[v1n]"]
+        last = "v1n"
     for j, (_, a, b, bounce) in enumerate(lyr):
         # 行が出る瞬間に下から跳ねる
         y = f"if(lt(t-{a:.3f},0.12),36*(1-(t-{a:.3f})/0.12),0)" if bounce else "0"
-        fl.append(f"[{last}][{3 + j}:v]overlay=x=0:y='{y}'"
+        fl.append(f"[{last}][{first_lyr + j}:v]overlay=x=0:y='{y}'"
                   f":enable='between(t,{a:.3f},{b - 0.001:.3f})'[c{j}]")
         last = f"c{j}"
     # 拍頭で白く一瞬フラッシュ(小節頭のみ)
@@ -333,6 +356,20 @@ def song_plan(ep: dict) -> list[dict]:
             out.append({"hype": False, "sc": x, "bars": bars})
         return out
 
+    if ep.get("answer"):
+        # v2: 繰り返しを減らした構成。サビ(問い) → 8場面の解説を一気に → 答えのまとめ(ループで頭へ)
+        intro = hook(sc[0], True)
+        intro["sc"]["big"] = ep.get("intro_big", "なぜ？")
+        if ep.get("intro_video"):
+            intro["sc"]["video"] = ep["intro_video"]
+        last = sc[-1]
+        outro = {"hype": True,
+                 "sc": {"big": ep.get("answer_big", "答え"), "note": ep.get("answer_note", ""),
+                        "photo": last.get("photo", ""), "video": ep.get("answer_video") or last.get("video", ""),
+                        "bg": last.get("bg", ""),
+                        "lines": [HOOK_SING_TEXT, ep["answer"]]},
+                 "bars": [("sing", HOOK_SING_TEXT, "hook"), ("rap", ep["answer"], "hook")]}
+        return [intro] + verse(sc, True) + [outro]
     return ([hook(sc[0], True)] + verse(sc[0:4], True) + [hook(sc[3], False)]
             + verse(sc[4:], True) + [hook(sc[0], False)])
 

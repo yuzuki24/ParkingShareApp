@@ -82,7 +82,9 @@ def wrap_ja(text: str, width: int) -> list[str]:
 def tokens(text: str) -> list[str]:
     """形態素単位に分け、助詞・助動詞・記号は直前の語にくっつける(文節に近い単位)。"""
     out: list[str] = []
-    for n in pyopenjtalk.run_frontend(text):
+    # 数字は解析で漢数字(九十六 など)に読み替えられ表記が変わるので、同じ長さの英字に置き換えて解析する
+    proxy = re.sub(r"[0-9０-９]", "a", text)
+    for n in pyopenjtalk.run_frontend(proxy):
         s, pos = n["string"], n["pos"]
         glue = pos in ("助詞", "助動詞", "記号") or n.get("pos_group1") in ("接尾", "非自立")
         if out and (glue or s[0] in NO_HEAD):
@@ -106,8 +108,30 @@ def tokens(text: str) -> list[str]:
             i = k
         if i < len(text):
             res[-1] += text[i:]
-        return [r for r in res if r]
+        return _fix_number_tokens([r for r in res if r])
     return out or [text]
+
+
+def _fix_number_tokens(toks: list[str]) -> list[str]:
+    """句点・読点の後ろで区切り、語の末尾に付いた数字は次の語(単位など)の頭へ移す。"""
+    split: list[str] = []
+    for t in toks:
+        split += [x for x in re.split(r"(?<=[。、！？])", t) if x]
+    out: list[str] = []
+    carry = ""
+    for k, t in enumerate(split):
+        t = carry + t
+        carry = ""
+        m = re.search(r"[0-9０-９][0-9０-９.,．]*$", t)
+        if m and k + 1 < len(split) and not t.endswith(("。", "、")):
+            carry, t = t[m.start():], t[:m.start()]
+        if t.strip() in ("約", "およそ") and k + 1 < len(split):   # 「約」は数字と同じ行に
+            carry, t = t, ""
+        if t.strip():
+            out.append(t)
+    if carry:
+        out.append(carry)
+    return out
 
 
 def balanced_wrap(text: str, width: int) -> list[str]:

@@ -17,6 +17,10 @@ on:
         description: "この番号の台本だけ処理 (空白区切り, 例 011 012)。空なら未投稿を順に"
         required: false
         default: ""
+      check:
+        description: "yes なら動画は作らず、投稿済み動画が公開されているかだけ確認"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -24,7 +28,15 @@ permissions:
 concurrency: youtube-shorts
 
 jobs:
+  public-check:
+    if: github.event_name == 'workflow_dispatch' && inputs.check == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 youtube-shorts-auto/src/check_public.py
+
   render-upload:
+    if: github.event_name != 'workflow_dispatch' || inputs.check != 'yes'
     runs-on: ubuntu-latest
     services:
       # 人間に近い声: VOICEVOX公式エンジン (クレジット「VOICEVOX:キャラ名」は説明欄に自動追記)

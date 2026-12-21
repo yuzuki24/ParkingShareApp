@@ -2,8 +2,8 @@
   "id": 13,
   "series": "雑学ラップ部",
   "hook_title": "氷はなぜ水に浮く？",
-  "title": "氷が水に浮く本当の理由をラップで解説 #雑学 #科学 #shorts",
-  "description": "ほとんどの物質は固体になると重くなって沈むのに、水だけは凍ると軽くなって浮きます。\n\n① 水は凍ると体積が約9%増える（氷の密度 約0.92g/cm³、水 約1.00g/cm³）\n② 理由は水素結合。氷では1つの水分子が4つの分子と結びつき、すき間の多い六角形の結晶をつくる\n③ 液体では結合が切れたりつながったりして、分子がすき間に入り込むので密になる\n④ 氷山は体積の約9割が水面下\n⑤ 水は約4℃で最も重い。だから湖は表面から凍り、底は約4℃に保たれて魚が冬を越せる\n\n参考:\n・USGS Water Science School「Water Density」「Ice, Snow, and Glaciers and the Water Cycle」\n・NOAA National Ocean Service「How much of an iceberg is below the water?」\n\n#雑学 #科学 #氷 #なぜシリーズ",
+  "title": "氷が水に浮くのは「水だけの例外」だった #雑学 #科学 #shorts",
+  "description": "答えがわかった人はコメントで「🧊」！ 次に知りたい「なぜ？」もコメントで募集中。\n\nほとんどの物質は固体になると重くなって沈むのに、水だけは凍ると軽くなって浮きます。\n\n① 水は凍ると体積が約9%増える（氷の密度 約0.92g/cm³、水 約1.00g/cm³）\n② 理由は水素結合。氷では1つの水分子が4つの分子と結びつき、すき間の多い六角形の結晶をつくる\n③ 液体では結合が切れたりつながったりして、分子がすき間に入り込むので密になる\n④ 氷山は体積の約9割が水面下\n⑤ 水は約4℃で最も重い。だから湖は表面から凍り、底は約4℃に保たれて魚が冬を越せる\n\n参考:\n・USGS Water Science School「Water Density」「Ice, Snow, and Glaciers and the Water Cycle」\n・NOAA National Ocean Service「How much of an iceberg is below the water?」\n\n#雑学 #科学 #氷 #なぜシリーズ",
   "tags": [
     "雑学",
     "豆知識",
@@ -111,5 +111,6 @@
     "intonation": 1.25
   },
   "intro_video": "pexels:30211454",
-  "answer_video": "pexels:4028972"
+  "answer_video": "pexels:4028972",
+  "teaser": "水だけ例外！？"
 }

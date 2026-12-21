@@ -126,7 +126,7 @@ def _fix_number_tokens(toks: list[str]) -> list[str]:
         if m and k + 1 < len(split) and not t.endswith(("。", "、")):
             carry, t = t[m.start():], t[:m.start()]
         if t.strip() in ("約", "およそ") and k + 1 < len(split):   # 「約」は数字と同じ行に
-            carry, t = t, ""
+            carry, t = t + carry, ""
         if t.strip():
             out.append(t)
     if carry:

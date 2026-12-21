@@ -137,6 +137,17 @@ def note_png(text: str, accent, path: Path, top: int = 790):
     im.save(path)
 
 
+def cta_png(text: str, path: Path, top: int = 1310):
+    """最後の場面だけに出す登録の案内(声は入れない)。ショートの下部UIにかからない高さに置く。"""
+    im, d = R.rgba_canvas()
+    f = R.font(52, "Black")
+    w = d.textlength(text, font=f)
+    x0, x1 = (R.W - w) / 2 - 44, (R.W + w) / 2 + 44
+    d.rounded_rectangle((x0, top, x1, top + 96), radius=48, fill=(230, 33, 23, 235))
+    R.text_block(d, [text], f, top + 14, (255, 255, 255, 255))
+    im.save(path)
+
+
 def karaoke_png(line: str, toks: list[str], k: int, accent, path: Path):
     """k番目の言葉を今歌っている状態の歌詞画像。歌い終えた言葉は白、これからの言葉は半透明。"""
     im, d = R.rgba_canvas()
@@ -237,7 +248,11 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
     if note:
         note_png(note, accent, td / f"n{idx}.png", 790 if len(sc.get("big", "")) <= 7 else 900)
         inputs += ["-loop", "1", "-i", td / f"n{idx}.png"]
-    first_lyr = 4 if note else 3
+    cta = sc.get("cta", "")
+    if cta:
+        cta_png(cta, td / f"cta{idx}.png")
+        inputs += ["-loop", "1", "-i", td / f"cta{idx}.png"]
+    first_lyr = 3 + bool(note) + bool(cta)
     for p, *_ in lyr:
         inputs += ["-loop", "1", "-i", p]
     fl = [base,
@@ -248,6 +263,11 @@ def scene_video(ep, sc, idx, total, theme, td: Path, used, credits, bars: int, f
     if note:
         fl += ["[3:v]format=rgba,fade=in:st=0.25:d=0.25:alpha=1[nt]", "[v1][nt]overlay=0:0[v1n]"]
         last = "v1n"
+    if cta:
+        ci = 3 + bool(note)
+        fl += [f"[{ci}:v]format=rgba,fade=in:st=0.6:d=0.3:alpha=1[ct]",
+               f"[{last}][ct]overlay=x=0:y='if(lt(t,0.9),0,-12*abs(sin((t-0.9)*5)))'[vct]"]
+        last = "vct"
     for j, (_, a, b, bounce) in enumerate(lyr):
         # 行が出る瞬間に下から跳ねる
         y = f"if(lt(t-{a:.3f},0.12),36*(1-(t-{a:.3f})/0.12),0)" if bounce else "0"
@@ -359,7 +379,7 @@ def song_plan(ep: dict) -> list[dict]:
     if ep.get("answer"):
         # v2: 繰り返しを減らした構成。サビ(問い) → 8場面の解説を一気に → 答えのまとめ(ループで頭へ)
         intro = hook(sc[0], True)
-        intro["sc"]["big"] = ep.get("intro_big", "なぜ？")
+        intro["sc"]["big"] = ep.get("teaser") or ep.get("intro_big", "なぜ？")
         if ep.get("intro_video"):
             intro["sc"]["video"] = ep["intro_video"]
         last = sc[-1]
@@ -367,7 +387,8 @@ def song_plan(ep: dict) -> list[dict]:
                  "sc": {"big": ep.get("answer_big", "答え"), "note": ep.get("answer_note", ""),
                         "photo": last.get("photo", ""), "video": ep.get("answer_video") or last.get("video", ""),
                         "bg": last.get("bg", ""),
-                        "lines": [HOOK_SING_TEXT, ep["answer"]]},
+                        "lines": [HOOK_SING_TEXT, ep["answer"]],
+                        "cta": ep.get("cta", "登録で毎日ひとつ賢くなる")},
                  "bars": [("sing", HOOK_SING_TEXT, "hook"), ("rap", ep["answer"], "hook")]}
         return [intro] + verse(sc, True) + [outro]
     return ([hook(sc[0], True)] + verse(sc[0:4], True) + [hook(sc[3], False)]

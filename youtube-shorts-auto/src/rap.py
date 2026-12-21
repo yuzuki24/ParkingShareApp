@@ -137,7 +137,7 @@ def note_png(text: str, accent, path: Path, top: int = 790):
     im.save(path)
 
 
-def cta_png(text: str, path: Path, top: int = 1310):
+def cta_png(text: str, path: Path, top: int = 1350):
     """最後の場面だけに出す登録の案内(声は入れない)。ショートの下部UIにかからない高さに置く。"""
     im, d = R.rgba_canvas()
     f = R.font(52, "Black")

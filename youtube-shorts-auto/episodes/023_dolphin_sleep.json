@@ -1,0 +1,97 @@
+{
+  "id": 23,
+  "series": "雑学ラップ部",
+  "hook_title": "イルカはなぜ眠りながら泳げる？",
+  "title": "イルカは「脳の半分」だけ寝ている #雑学 #動物 #shorts",
+  "description": "答えがわかった人はコメントで「🐬」！ 次に知りたい「なぜ？」もコメントで募集中。\n\nイルカは脳を片側ずつ交代で眠らせる「半球睡眠」で、泳ぎながら休みます。\n\n① イルカは肺で呼吸し、呼吸は自分の意思で行う。完全に眠ると息ができない\n② 脳の片側だけを眠らせ、もう片側は起きている。左右で交代\n③ 起きている脳と反対側の目が開いていて、敵や群れを見張る\n④ 生まれたばかりの子と母親は、約1か月ほとんど眠らずに泳ぎ続けるという研究がある\n⑤ グンカンドリは飛びながら脳の片側で眠る(飛行中の睡眠は1日約42分という研究)\n⑥ 人も初めての場所で寝る夜は、脳の片側が警戒しやすいという研究がある\n\n参考:\n・O. I. Lyamin ほか「Cetacean sleep: an unusual form of mammalian sleep」Neurosci. Biobehav. Rev. (2008)\n・N. C. Rattenborg ほか「Evidence that birds sleep in mid-flight」Nature Communications (2016)\n・M. Tamaki ほか「Night watch in one brain hemisphere during sleep associated with the first-night effect in humans」Current Biology (2016)\n\n#雑学 #動物 #イルカ #なぜシリーズ",
+  "tags": [
+    "雑学",
+    "豆知識",
+    "イルカ",
+    "動物",
+    "睡眠",
+    "脳",
+    "なぜ",
+    "雑学ラップ"
+  ],
+  "teaser": "半分だけ寝る！？",
+  "hook": "イルカの睡眠 {ありえない}",
+  "intro_big": "なぜ？",
+  "intro_video": "pexels:5743314",
+  "answer": "答えは脳の {半分ずつ睡眠}",
+  "answer_big": "答え",
+  "answer_video": "pexels:11042832",
+  "answer_note": "脳を片側ずつ交代で眠らせ、起きている側で泳いで呼吸を続ける",
+  "scenes": [
+    {
+      "big": "息は手動",
+      "video": "pexels:4328539",
+      "bg": "dolphin surface",
+      "note": "イルカは肺で呼吸する哺乳類。呼吸は自分の意思で行うので、完全に眠ると息ができない",
+      "lines": [
+        "イルカの呼吸は {自分の意思}",
+        "全部寝たら {息できない}"
+      ]
+    },
+    {
+      "big": "脳の半分",
+      "video": "pexels:5607988",
+      "bg": "dolphins underwater",
+      "note": "そこで脳の片側だけを眠らせる「半球睡眠」。もう片側は起きていて、交代で休む",
+      "lines": [
+        "眠るのは {脳の半分}",
+        "右と左で {交代制}"
+      ]
+    },
+    {
+      "big": "片目は開く",
+      "video": "pexels:5277928",
+      "bg": "dolphin group",
+      "note": "起きている脳とは反対側の目が開いている。敵を見張り、群れからはぐれない",
+      "lines": [
+        "起きてる側の {目はオープン}",
+        "敵を見張って {群れとはぐれず}"
+      ]
+    },
+    {
+      "big": "生後1か月",
+      "video": "pexels:7759212",
+      "bg": "dolphin underwater",
+      "note": "生まれたばかりの子と母親は、約1か月ほとんど眠らずに泳ぎ続けるという研究がある",
+      "lines": [
+        "生まれてすぐの {赤ちゃんと母}",
+        "ほぼ眠らずに {泳ぎ続ける}"
+      ]
+    },
+    {
+      "big": "鳥も半分",
+      "video": "pexels:9187460",
+      "bg": "seabird flying",
+      "note": "グンカンドリは飛びながら脳の片側で眠る。飛行中の睡眠は1日約42分という研究も",
+      "lines": [
+        "グンカンドリも {飛びながら}",
+        "片方の脳で {ひと休み}"
+      ]
+    },
+    {
+      "big": "人間にも",
+      "video": "pexels:5983694",
+      "bg": "man sleeping",
+      "note": "人も初めての場所で寝る夜は、脳の片側が警戒モードになりやすいという研究がある",
+      "lines": [
+        "人も初めての {場所で寝ると}",
+        "脳の片側が {見張り番}"
+      ]
+    }
+  ],
+  "format": "song",
+  "bpm": 90,
+  "beat": "trap",
+  "adlibs": true,
+  "tight": true,
+  "voice": {
+    "speaker": "四国めたん/セクシー",
+    "pitch": -0.02,
+    "intonation": 1.25
+  }
+}

@@ -390,6 +390,12 @@ def song_plan(ep: dict) -> list[dict]:
                         "lines": [HOOK_SING_TEXT, ep["answer"]],
                         "cta": ep.get("cta", "登録で毎日ひとつ賢くなる")},
                  "bars": [("sing", HOOK_SING_TEXT, "hook"), ("rap", ep["answer"], "hook")]}
+        if ep.get("tight"):
+            # v3(短尺): 「なぜなぜ」のジングルを外し、1小節目から問いを言う。答えも1小節。約37秒(6場面)
+            intro["sc"]["lines"] = [hook_line]
+            intro["bars"] = [("rap", hook_line, "hook_a")]
+            outro["sc"]["lines"] = [ep["answer"]]
+            outro["bars"] = [("rap", ep["answer"], "hook")]
         return [intro] + verse(sc, True) + [outro]
     return ([hook(sc[0], True)] + verse(sc[0:4], True) + [hook(sc[3], False)]
             + verse(sc[4:], True) + [hook(sc[0], False)])

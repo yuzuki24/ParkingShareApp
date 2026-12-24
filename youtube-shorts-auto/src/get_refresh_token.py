@@ -14,7 +14,8 @@ import requests
 
 CLIENT_ID, CLIENT_SECRET = sys.argv[1], sys.argv[2]
 REDIRECT = "http://localhost:8765/"
-SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+# upload: 投稿 / readonly: 再生数などの確認(自動で伸びた動画を分析するため)
+SCOPE = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"
 
 url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({
     "client_id": CLIENT_ID, "redirect_uri": REDIRECT, "response_type": "code",

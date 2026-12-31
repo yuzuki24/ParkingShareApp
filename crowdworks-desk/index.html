@@ -77,7 +77,7 @@ const STAT=['検討中','応募済み','受注','納品済み','完了','落選'
 const WON=['受注','納品済み','完了'];
 const CATS=['記事・ライティング','資料・スライド','データ入力・整理','リサーチ','翻訳','プログラム・ツール','Web制作','デザイン','文字起こし','SNS運用','事務代行','その他'];
 const MF=[['name','表示名(ビジネスネーム)',1],['skills','できること・使えるツール',4],['exp','実際の経験・実績(件数、年数、期間など事実だけ)',5],['cats','受けたい分野',2],['hours','週に使える時間・連絡できる時間帯',2],['ng','受けたくない仕事',2],['ai','AIの使い方の説明(応募文に入れます)',3]];
-let jobs={},me={fee:20,ai:'下書きや整理にAIを使用し、内容の確認と修正は必ず本人が行います。'},view='jobs',sel=null,db=null,base='',sample=null,busy=null,meDirty=false,timer;
+let jobs={},me={fee:22,ai:'下書きや整理にAIを使用し、内容の確認と修正は必ず本人が行います。'},view='jobs',sel=null,db=null,base='',sample=null,busy=null,meDirty=false,timer;
 let advice='';
 
 /* 保存 */
@@ -105,7 +105,7 @@ function score(j){
  const cap=j.aiPolicy==='禁止'||(j.risks||[]).some(r=>r.level==='高');
  if(cap)t=Math.min(t,30);
  return{t:Math.round(clamp(t,0,100)),p,adj:Math.round(adj),cap}}
-function hourly(j){const h=num(j.hours),lo=num(j.budgetMin),hi=num(j.budgetMax),k=1-(num(me.fee)??20)/100;
+function hourly(j){const h=num(j.hours),lo=num(j.budgetMin),hi=num(j.budgetMax),k=1-(num(me.fee)??22)/100;
  let b=num(j.price)??(lo!==null&&hi!==null?(lo+hi)/2:hi??lo);if(b===null)return null;
  return Math.round(j.payType==='時給'?b*k:h?b*k/h:NaN)||null}
 const yen=n=>n===null?'不明':n.toLocaleString('ja-JP')+'円';
@@ -156,7 +156,7 @@ function drawTrend(){const d=decided(()=>true);
  <section class="s"><h3>次に変えること</h3><div class="row"><button data-act="advise" data-ai${d.n?'':' data-off'}>記録をもとに提案をもらう</button></div><p class="out" id="advice">${esc(advice)}</p></section>`}
 function drawMe(){if(meDirty)return;
  $('v-me').innerHTML=`<h2>選ばれるプロフィール</h2><p>入力した事実だけを使って、応募文とプロフィール文を作ります。</p><div class="two"><div>${MF.map(([k,l,r])=>`<label for="m-${k}">${l}${r===1?`<input id="m-${k}" data-m="${k}" value="${esc(me[k])}">`:`<textarea id="m-${k}" data-m="${k}" rows="${r}">${esc(me[k])}</textarea>`}</label>`).join('')}
- <label for="m-fee">システム手数料(%)<input id="m-fee" data-m="fee" inputmode="decimal" value="${esc(me.fee)}"></label></div>
+ <label for="m-fee">システム手数料(%、税込)<input id="m-fee" data-m="fee" inputmode="decimal" value="${esc(me.fee)}"></label></div>
  <div><div class="row"><button data-act="profile" data-ai>プロフィール文を作る</button></div><label for="m-catch">ひとことの肩書き<input id="m-catch" data-m="catch" value="${esc(me.catch)}"></label><label for="m-bio">自己紹介文<textarea id="m-bio" data-m="bio" rows="18">${esc(me.bio)}</textarea></label><div class="row"><button class="ghost" data-act="copyme" data-k="catch">肩書きをコピー</button><button class="ghost" data-act="copyme" data-k="bio">自己紹介をコピー</button></div>
  ${(me.todo||[]).length?`<h3>受注されやすくするために、次に整えること</h3><ul class="chk">${me.todo.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div></div>`}
 function lock(){document.querySelectorAll('[data-ai]').forEach(b=>b.disabled=!!busy||!sample||'off'in b.dataset)}
